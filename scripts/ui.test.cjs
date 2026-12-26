@@ -221,20 +221,19 @@ test('light header buttons and a smaller violet hero leave more timeline visible
   await page.screenshot({path:'work/ui-evidence/compact-home-111.png'});assert.deepEqual(errors,[]);
  }finally{await context.close()}
 });
-test('double touch on empty timeline opens the same editor as plus; a single tap and drag do not',async()=>{
+test('tap on empty timeline opens the same editor as plus and drag does not',async()=>{
  const {page,context,errors}=await open();
  try{
   await page.evaluate(()=>{state.prefs.variant='violet';applyTheme();navigate('2026-11-08','day')});
   const paper=page.locator('.violet-event-paper'),box=await paper.boundingBox(),x=box.x+box.width*.65,y=box.y+90;
-  await page.touchscreen.tap(x,y);assert.equal(await page.locator('#violet-task-editor').isVisible(),false);await page.waitForTimeout(400);
-  await page.touchscreen.tap(x,y);await page.waitForTimeout(70);await page.touchscreen.tap(x,y);
+  await page.touchscreen.tap(x,y);
   assert.equal(await page.locator('#violet-task-editor').isVisible(),true);
   const fromDouble=await page.locator('#violet-task-editor').innerText();await page.locator('#violet-editor-close').tap();await page.locator('#violet-add-task').tap();assert.equal(await page.locator('#violet-task-editor').innerText(),fromDouble);
   await page.locator('#violet-editor-close').tap();
   await page.evaluate(({x,y})=>{const el=document.elementFromPoint(x,y);el.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:7,isPrimary:true,clientX:x,clientY:y}));el.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,pointerId:7,isPrimary:true,clientX:x,clientY:y-60}));el.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerId:7,isPrimary:true,clientX:x,clientY:y-60}))},{x,y});
   assert.equal(await page.locator('#violet-task-editor').isVisible(),false);
-  await page.touchscreen.tap(x,y);await page.waitForTimeout(70);await page.touchscreen.tap(x,y);await page.locator('#violet-editor-text').fill('Создано двойным тапом');await page.locator('#violet-editor-start').fill('10:00');await page.locator('#violet-editor-end').fill('10:30');await page.locator('#violet-editor-done').tap();
-  assert.equal(await page.locator('.violet-event-card').filter({hasText:'Создано двойным тапом'}).count(),1);assert.deepEqual(errors,[]);
+  await page.touchscreen.tap(x,y);await page.locator('#violet-editor-text').fill('Создано касанием');await page.locator('#violet-editor-start').fill('10:00');await page.locator('#violet-editor-end').fill('10:30');await page.locator('#violet-editor-done').tap();
+  assert.equal(await page.locator('.violet-event-card').filter({hasText:'Создано касанием'}).count(),1);assert.deepEqual(errors,[]);
  }finally{await context.close()}
 });
 
@@ -318,15 +317,15 @@ test('first configured menu button is the startup section, even when Today is el
  }finally{await context.close()}
 });
 
-test('calendar startup has only compact right-aligned actions and restores shift colors immediately',async()=>{
+test('calendar startup has three compact actions and restores shift colors immediately',async()=>{
  const {page,context,errors}=await open();
  try{
   await page.evaluate(()=>{state.prefs.variant='violet';state.prefs.mainMenu=['calendar','notes','day'];state.prefs.calendarSchedule={mode:'2/2',start:'2026-11-08',pattern:['work','work','off','off'],colors:{work:'#12ab34',day:'#63d8ef',night:'#b38be8',off:'#f3edf9'}};persist()});
   await page.reload();await page.waitForFunction(()=>document.documentElement.dataset.appReady==='true');
   assert.equal(await page.evaluate(()=>tab),'calendar');assert.equal(await page.locator('.calendar-jump').isVisible(),false);assert.equal(await page.locator('#calendar-top-tools').count(),1);assert.equal(await page.locator('#calendar-today').count(),1);
   assert.ok(await page.locator('.calendar-shift-label').count()>0);
-  const actions=await page.locator('#calendar-top-tools').evaluate(el=>{const b=el.getBoundingClientRect(),buttons=[...el.querySelectorAll('button')];return {width:b.width,left:buttons[0].getBoundingClientRect().left-b.left,right:b.right-buttons[1].getBoundingClientRect().right,buttons:buttons.map(x=>({width:x.getBoundingClientRect().width,height:x.getBoundingClientRect().height,font:getComputedStyle(x).fontSize,bg:getComputedStyle(x).backgroundColor}))}});
-  assert.ok(actions.left>actions.width*.4,JSON.stringify(actions));assert.ok(actions.right<=14);assert.ok(actions.buttons.every(b=>b.width<120&&b.height===36&&b.font==='12px'&&b.bg==='rgb(251, 248, 255)'));
+  const actions=await page.locator('#calendar-top-tools').evaluate(el=>{const b=el.getBoundingClientRect(),buttons=[...el.querySelectorAll('button')];return {width:b.width,left:buttons[0].getBoundingClientRect().left-b.left,right:b.right-buttons[2].getBoundingClientRect().right,buttons:buttons.map(x=>({width:x.getBoundingClientRect().width,height:x.getBoundingClientRect().height,font:getComputedStyle(x).fontSize,bg:getComputedStyle(x).backgroundColor}))}});
+  assert.ok(actions.buttons.length===3&&actions.left>=0,JSON.stringify(actions));assert.ok(actions.right<=14);assert.ok(actions.buttons.every(b=>b.width<120&&b.height===36&&b.font==='12px'&&b.bg==='rgb(251, 248, 255)'));
   await page.locator('#calendar-schedule-open').tap();assert.equal(await page.locator('#calendar-schedule-dialog').isVisible(),true);await page.locator('#calendar-schedule-close').tap();await page.locator('#calendar-today').tap();
   await page.screenshot({path:'work/ui-evidence/calendar-start-115.png'});assert.deepEqual(errors,[]);
  }finally{await context.close()}
@@ -924,5 +923,45 @@ test('fresh install defaults to violet while blue header stays centered',async()
   const aligned=await page.evaluate(()=>{const a=document.querySelector('.ice-tribute').getBoundingClientRect(),b=document.querySelector('.ice-tupac-photo').getBoundingClientRect();return Math.abs((a.left+a.right)-(b.left+b.right))<2&&Math.abs(a.width-b.width)<2});assert.equal(aligned,true);
   await page.screenshot({path:'work/ui-evidence/blue-header-163.png'});
   await page.reload();await page.waitForFunction(()=>document.documentElement.dataset.appReady==='true');assert.equal(await page.evaluate(()=>state.prefs.variant),'ice');assert.deepEqual(errors,[]);
+ }finally{await context.close()}
+});
+
+test('Planner 197 hour tap, midnight and independent calendars survive restart',async()=>{
+ const {page,context,errors}=await open();
+ try{
+  await page.evaluate(()=>navigate(selected,'day'));
+  for(const [h,end] of [[15,'16:00'],[23,'00:00']]){
+   const axis=page.locator('.violet-event-axis time').nth(h);
+   await axis.tap({force:true});
+   assert.equal(await page.inputValue('#violet-editor-start'),h+':00');
+   assert.equal(await page.inputValue('#violet-editor-end'),end);
+   await page.fill('#violet-editor-text','Запись '+h);await page.tap('#violet-editor-done');
+   await page.waitForSelector('#violet-task-editor',{state:'hidden'});
+  }
+  await page.evaluate(()=>{state.prefs.calendarDayNotes={[selected]:{text:'Личное',icons:[]}};navigate(selected,'calendar')});
+  await page.tap('#calendar-switch');await page.fill('#calendar-list input','Рабочий');await page.tap('#calendar-list form button');
+  assert.deepEqual(await page.evaluate(()=>[state.calendarName,occupied(selected),!!state.prefs.calendarDayNotes]),['Рабочий',0,false]);
+  await page.tap('#calendar-schedule-open');await page.evaluate(()=>document.querySelector('#calendar-schedule-dialog form').requestSubmit());
+  assert.equal(await page.evaluate(()=>!!state.prefs.calendarSchedule),true);
+  await page.reload();await page.evaluate(()=>navigate(selected,'calendar'));
+  await page.tap('#calendar-switch');await page.getByText('Основной',{exact:true}).tap();
+  assert.deepEqual(await page.evaluate(()=>[occupied(selected),!!state.prefs.calendarSchedule,state.prefs.calendarDayNotes[selected].text,slots().filter(r=>r.text).map(violetTaskEnd)]),[2,false,'Личное',['16:00','24:00']]);
+  assert.deepEqual(errors,[]);
+ }finally{await context.close()}
+});
+test('Planner 197 creates additional hidden folders and tracks Wade steps',async()=>{
+ const {page,context,errors}=await open();
+ try{
+  await page.evaluate(()=>navigate(selected,'photos'));await tapHiddenAlbum(page);
+  await page.tap('[data-media-new-folder]');await page.fill('#media-folder-name','Архив');await page.tap('[data-media-action=create-save]');
+  assert.equal(await page.evaluate(()=>mediaFolderList().filter(f=>f.hidden).length),2);
+  await page.evaluate(()=>navigate(selected,'workout'));
+  assert.equal(await page.locator('[data-workout-open^=wade]').count(),6);
+  await page.tap('[data-workout-open=wadePush]');await page.tap('[data-workout-stage="1"]');
+  await page.tap('[data-workout-set="0"]');await page.tap('[data-workout-set="1"]');await page.tap('[data-workout-finish]');
+  await page.reload();await page.evaluate(()=>navigate(selected,'photos'));
+  assert.equal(await page.locator('[data-album-id]').count(),0);
+  assert.deepEqual(await page.evaluate(()=>[state.workout.history[0].exercise,state.workout.exercises.wadePush.stage]),['wadePush',1]);
+  assert.deepEqual(errors,[]);
  }finally{await context.close()}
 });

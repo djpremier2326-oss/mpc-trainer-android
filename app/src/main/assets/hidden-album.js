@@ -20,5 +20,5 @@ document.addEventListener('pointerdown',e=>{down=null;if(!e.isPrimary||e.button!
 document.addEventListener('pointermove',e=>{if(down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>18){down=null;taps=[]}},{passive:true});
 document.addEventListener('pointercancel',()=>{down=null;taps=[]},{passive:true});
 document.addEventListener('pointerup',e=>{const start=down;down=null;if(!start||start.id!==e.pointerId||!eligible(e.target)||performance.now()-start.time>400)return;const now=performance.now(),last=taps[taps.length-1];if(last&&(now-last.time>500||Math.hypot(e.clientX-last.x,e.clientY-last.y)>48))taps=[];taps.push({x:e.clientX,y:e.clientY,time:now});if(taps.length===3){taps=[];toggle()}},{passive:true});
-const original=render;render=function(){if(tab!=='photos'&&photosHiddenVisible){photosHiddenVisible=false;const folder=hiddenFolder();if(mediaFolderActive===folder?.id)mediaFolderActive=null;document.dispatchEvent(new Event('planner-media-changed'))}original()};
+const original=render;render=function(){if(tab!=='photos'&&photosHiddenVisible){photosHiddenVisible=false;if(mediaFolderList().some(f=>f.hidden&&f.id===mediaFolderActive))mediaFolderActive=null;document.dispatchEvent(new Event('planner-media-changed'))}original()};
 })();

@@ -10,8 +10,8 @@ android {
         manifestPlaceholders = [launcherIcon: '@mipmap/ic_black_deeds']
         minSdk 26
         targetSdk 34
-        versionCode 10094
-        versionName '2.3.196'
+        versionCode 10095
+        versionName '2.3.197'
     }
     buildFeatures { buildConfig true }
     signingConfigs {

@@ -42,7 +42,7 @@ function mediaSheetAction(label,action,danger=false){
  return '<button type="button" class="notes-media-sheet-action'+(danger?' danger':'')+'" data-media-action="'+action+'">'+esc(label)+'</button>';
 }
 function mediaShowCreate(){
- mediaSheetDisplay('Новая папка','<label class="media-sheet-label" for="media-folder-name">Название папки</label><input class="media-sheet-input" id="media-folder-name" type="text" maxlength="80" placeholder="Например, Фото" value=""><button type="button" class="notes-media-sheet-primary" data-media-action="create-save">Создать папку</button>');
+ mediaSheetDisplay(photosHiddenVisible?'Новая скрытая папка':'Новая папка','<label class="media-sheet-label" for="media-folder-name">Название папки</label><input class="media-sheet-input" id="media-folder-name" type="text" maxlength="80" placeholder="Например, Фото" value=""><button type="button" class="notes-media-sheet-primary" data-media-action="create-save">Создать папку</button>');
  document.getElementById('media-folder-name')?.focus();
 }
 function mediaMenuFolder(id){
@@ -66,7 +66,7 @@ async function mediaSheetDo(action){
  if(action==='create-save'){
   const name=document.getElementById('media-folder-name')?.value.trim().slice(0,80);if(!name){toast('Введи название папки');return}
   const folders=mediaFolderList();
-  folders.push({id:'mf_'+Date.now().toString(36)+Math.random().toString(36).slice(2,8),name});
+  folders.push({id:'mf_'+Date.now().toString(36)+Math.random().toString(36).slice(2,8),name,...(photosHiddenVisible?{hidden:true}:{})});
   if(!persist())folders.pop();
   mediaSheetClose();renderNotes();return;
  }

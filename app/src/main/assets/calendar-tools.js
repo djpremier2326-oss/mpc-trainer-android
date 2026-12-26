@@ -13,7 +13,7 @@ function shift(d,c){const n=(Date.parse(d+'T00:00:00Z')-Date.parse(c.start+'T00:
 const previousMonth=calendarMonthMarkup;
 calendarMonthMarkup=function(month){const html=previousMonth(month),c=config();if(!c)return html;const host=document.createElement('div');host.innerHTML=html;host.querySelectorAll('.cal-cell[data-date]').forEach(cell=>{const k=shift(cell.dataset.date,c),color=c.colors[k];cell.classList.add('has-work-shift');cell.style.setProperty('--shift-color',color);if(dayColor(cell.dataset.date)==='none'){cell.style.setProperty('background',color,'important');cell.style.setProperty('color',accentText(color),'important')}cell.setAttribute('aria-label',cell.getAttribute('aria-label')+', '+labels[k]);const tag=document.createElement('small');tag.className='calendar-shift-label';tag.textContent=k==='off'?'Вых.':k==='night'?'Ночь':k==='day'?'День':'Смена';cell.appendChild(tag)});return host.innerHTML};
 const previousCalendar=renderCalendar;
-renderCalendar=function(){previousCalendar();const jump=document.querySelector('.calendar-jump');if(jump){jump.hidden=true;jump.querySelector("button")?.remove();}document.querySelector('.calendar-hint')?.remove();let bar=$('calendar-top-tools');if(!bar){bar=document.createElement('nav');bar.id='calendar-top-tools';bar.setAttribute('aria-label','Инструменты календаря');bar.innerHTML='<button type="button" id="calendar-schedule-open"><span>График</span></button><button type="button" id="calendar-today"><span>Сегодня</span></button>';document.querySelector('main').prepend(bar)}requestAnimationFrame(()=>{const el=$('cal-'+selected.slice(0,7));if(el)$('view').scrollTop=Math.max(0,el.offsetTop-$('view').offsetTop)})};
+renderCalendar=function(){previousCalendar();const jump=document.querySelector('.calendar-jump');if(jump){jump.hidden=true;jump.querySelector("button")?.remove();}document.querySelector('.calendar-hint')?.remove();let bar=$('calendar-top-tools');if(!bar){bar=document.createElement('nav');bar.id='calendar-top-tools';bar.setAttribute('aria-label','Инструменты календаря');bar.innerHTML='<button type="button" id="calendar-schedule-open"><span>График</span></button><button type="button" id="calendar-today"><span>Сегодня</span></button>';document.querySelector('main').prepend(bar)}mountCalendarSwitch(bar);requestAnimationFrame(()=>{const el=$('cal-'+selected.slice(0,7));if(el)$('view').scrollTop=Math.max(0,el.offsetTop-$('view').offsetTop)})};
 function syncCalendarChrome(){
  if(tab==='day'){if(state.prefs.colorTheme==='plum'){window.AndroidFiles?.statusBarColor?.('#e8e4e5',false);return}const light=state.prefs.colorTheme==='indigo';window.AndroidFiles?.statusBarColor?.(light?'#e7eff7':'#000000',!light);return;}
  const view=$('view'),style=getComputedStyle(view);
@@ -41,21 +41,22 @@ form.addEventListener('submit',e=>{e.preventDefault();if(!form.reportValidity())
 $('calendar-schedule-remove').addEventListener('click',()=>{const old=state.prefs.calendarSchedule;delete state.prefs.calendarSchedule;if(!persist()){state.prefs.calendarSchedule=old;$('calendar-schedule-error').hidden=false;return}dialog.close();render();toast('График убран')});
 $('calendar-schedule-close').addEventListener('click',()=>dialog.close());
 document.addEventListener('click',e=>{if(e.target.closest('#calendar-schedule-open'))open()});
-// Recognize deliberate double taps on empty timeline space, not scroll gestures.
-let timelineDown=null,lastTimelineTap=null;
+// Recognize taps on empty timeline space, not scroll gestures.
+let timelineDown=null;
 document.addEventListener('pointerdown',e=>{
  const timeline=e.target.closest('.violet-event-timeline');
- if(tab!=='day'||!timeline||e.target.closest('button,input,textarea,[contenteditable],.violet-event-wrap')||!e.isPrimary){timelineDown=null;lastTimelineTap=null;return;}
+ if(tab!=='day'||!timeline||e.target.closest('button,input,textarea,[contenteditable],.violet-event-wrap')||!e.isPrimary){timelineDown=null;return;}
  timelineDown={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now(),timeline,date:selected};
 },{passive:true});
-document.addEventListener('pointermove',e=>{if(timelineDown&&timelineDown.id===e.pointerId&&Math.hypot(e.clientX-timelineDown.x,e.clientY-timelineDown.y)>10){timelineDown=null;lastTimelineTap=null;}},{passive:true});
-document.addEventListener('pointercancel',()=>{timelineDown=null;lastTimelineTap=null;},{passive:true});
+document.addEventListener('pointermove',e=>{if(timelineDown&&timelineDown.id===e.pointerId&&Math.hypot(e.clientX-timelineDown.x,e.clientY-timelineDown.y)>10){timelineDown=null;}},{passive:true});
+document.addEventListener('pointercancel',()=>{timelineDown=null;},{passive:true});
 document.addEventListener('pointerup',e=>{
  const down=timelineDown;timelineDown=null;
  if(!down||down.id!==e.pointerId||!down.timeline.isConnected||down.date!==selected||tab!=='day'||performance.now()-down.t>300||Math.hypot(e.clientX-down.x,e.clientY-down.y)>10)return;
- const now=performance.now(),last=lastTimelineTap;
- if(last&&now-last.t<350&&last.timeline===down.timeline&&Math.hypot(e.clientX-last.x,e.clientY-last.y)<24){
-  lastTimelineTap=null;if(!document.body.classList.contains('violet-editor-open'))$('violet-add-task')?.click();
- }else lastTimelineTap={t:now,x:e.clientX,y:e.clientY,timeline:down.timeline};
+ if(document.body.classList.contains('violet-editor-open'))return;
+ const track=down.timeline.querySelector('.violet-event-track');
+ const y=e.clientY-track.getBoundingClientRect().top;
+ const hour=[...track.querySelectorAll('.violet-hour-line')].findIndex(line=>parseFloat(line.style.top)>y);
+ if(hour>=0&&y>=0){violetCloseSwipes();violetOpenEditor(null,hour)}
 },{passive:true});
 })();
