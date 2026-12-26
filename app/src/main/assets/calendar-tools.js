@@ -60,3 +60,20 @@ document.addEventListener('pointerup',e=>{
  if(hour>=0&&y>=0){violetCloseSwipes();violetOpenEditor(null,hour)}
 },{passive:true});
 })();
+
+// Keep today independent of the selected date, even across midnight.
+function refreshTodayMarker(){
+ const now=iso();
+ document.querySelectorAll('#calendar-stream .cal-cell[data-date]').forEach(cell=>{
+  const today=cell.dataset.date===now;
+  cell.classList.toggle('today',today);
+  if(today&&!cell.classList.contains('outside'))cell.setAttribute('aria-current','date');
+  else cell.removeAttribute('aria-current');
+ });
+}
+let lastMarkedDate=iso();
+function refreshCalendarDate(){
+ if(lastMarkedDate!==iso()){lastMarkedDate=iso();refreshTodayMarker()}
+}
+setInterval(refreshCalendarDate,30000);
+document.addEventListener('visibilitychange',refreshCalendarDate);

@@ -956,8 +956,8 @@ test('Planner 197 creates additional hidden folders and tracks Wade steps',async
   await page.tap('[data-media-new-folder]');await page.fill('#media-folder-name','Архив');await page.tap('[data-media-action=create-save]');
   assert.equal(await page.evaluate(()=>mediaFolderList().filter(f=>f.hidden).length),2);
   await page.evaluate(()=>navigate(selected,'workout'));
-  assert.equal(await page.locator('[data-workout-open^=wade]').count(),6);
-  await page.tap('[data-workout-open=wadePush]');await page.tap('[data-workout-stage="1"]');
+  await page.tap('[data-wade-home=enter]');assert.equal(await page.locator('[data-workout-open^=wade]').count(),6);
+  await page.tap('[data-workout-open=wadePush]');await page.selectOption('#wd-stage','1');await page.tap('[data-wade-level="1"]');
   await page.tap('[data-workout-set="0"]');await page.tap('[data-workout-set="1"]');await page.tap('[data-workout-finish]');
   await page.reload();await page.evaluate(()=>navigate(selected,'photos'));
   assert.equal(await page.locator('[data-album-id]').count(),0);
@@ -983,6 +983,49 @@ test('Planner 198 batches note typing, saves on pause and on navigation',async()
   await page.fill('#note-rich','после удаления');
   await page.evaluate(()=>navigate(selected,'calendar'));await page.reload();
   assert.equal(await page.evaluate(()=>state.notes[0].text),'после удаления');
+  assert.deepEqual(errors,[]);
+ }finally{await context.close()}
+});
+
+test('Planner 199 Wade standards, holds, side counts, progress and reload',async()=>{
+ const {page,context,errors}=await open();
+ try{
+  await page.evaluate(()=>navigate(selected,'workout'));await page.tap('[data-wade-home=enter]');
+  await page.selectOption('#wd-week','2');
+  assert.equal(await page.locator('.wd-day').count(),6);
+  assert.equal(await page.evaluate(()=>wadeKeys.flatMap(k=>WADE[k][1].flatMap((step,i)=>[0,1,2].map(level=>{
+   const reps=wadeReps(k,{stage:i,level});return reps.length&&reps.every(x=>Number.isInteger(x)&&x>0)
+  }))).filter(Boolean).length),180);
+  await page.tap('[data-workout-open=wadePush]');
+  assert.deepEqual(await page.locator('.wd-goals strong').allTextContents(),['1 × 10','2 × 25','3 × 50']);
+  await page.tap('[data-wade-level="2"]');
+  for(let i=0;i<3;i++)await page.tap('[data-workout-set="'+i+'"]');
+  await page.tap('[data-workout-finish]');await page.tap('[data-wade-next]');
+  assert.equal(await page.inputValue('#wd-stage'),'1');
+  await page.selectOption('#wd-stage','6');await page.fill('#wd-n0','3');await page.tap('[data-workout-set="0"]');
+  assert.equal(await page.locator('.wd-set').count(),2);assert.ok(await page.isDisabled('#wd-stage'));
+  await page.reload();await page.evaluate(()=>{navigate(selected,'workout');window.openWorkout()});
+  assert.equal(await page.inputValue('#wd-n0'),'3');await page.tap('[data-workout-set="1"]');await page.tap('[data-workout-finish]');
+  assert.equal(await page.locator('[data-wade-next]').count(),0);
+  await page.tap('[data-workout-back]');await page.tap('[data-workout-open=wadeStand]');
+  assert.deepEqual(await page.locator('.wd-goals strong').allTextContents(),['30 с','60 с','120 с']);
+  await page.tap('#wd-hold');assert.match(await page.innerText('#wd-hold'),/Остановить/);
+  await page.evaluate(()=>{holdUntil=Date.now()-1;workoutTick()});assert.match(await page.innerText('#wd-hold'),/Время вышло/);
+  assert.deepEqual(errors,[]);
+ }finally{await context.close()}
+});
+test('Planner 199 today stays marked when another day is chosen in all themes',async()=>{
+ const {page,context,errors}=await open();
+ try{
+  for(const color of ['silver','plum','aurora','indigo','violet']){
+   const marker=await page.evaluate(color=>{
+    state.prefs.colorTheme=color;applyTheme();state.iceMarks.days[iso()]='black';navigate(iso(),'calendar');
+    const before=document.querySelector('.cal-cell[aria-current=date]');
+    tapCalendarDate(addDays(iso(),1),performance.now());
+    return [getComputedStyle(before).outlineWidth,getComputedStyle(before.querySelector('.calendar-date-number')).backgroundColor,before.classList.contains('chosen')];
+   },color);
+   assert.deepEqual(marker,['3px','rgb(187, 16, 49)',false]);
+  }
   assert.deepEqual(errors,[]);
  }finally{await context.close()}
 });

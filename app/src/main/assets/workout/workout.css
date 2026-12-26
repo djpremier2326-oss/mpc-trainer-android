@@ -34,3 +34,28 @@ body[data-design=ice][data-view=workout] .workout-rest-circle.running small{disp
 body[data-design=ice][data-view=workout] .workout-rest-circle.running strong{font-size:80px!important;letter-spacing:-2px}
 body[data-design=ice][data-view=workout] .workout-rest-circle.running strong[data-digits="3"]{font-size:64px!important}
 body[data-design=ice][data-view=workout] .workout-rest-circle.running strong[data-digits="4"]{font-size:46px!important}
+
+.wd h2{font-size:23px;margin:18px 0 6px}
+.wd p,.wd small{line-height:1.45}
+.wd .workout-card{display:block;width:100%;margin:12px 0}
+.wd .workout-list .workout-card{margin:0}
+.wd .workout-card-top strong{white-space:normal;overflow-wrap:anywhere}
+.wd .workout-card-top span{flex:none}
+.wd select,.wd input,.wd-goals button,.wd-set button,.wd-day button{
+ background:transparent;color:inherit;font:inherit;border:1px solid currentColor;border-radius:12px;min-height:44px;padding:6px;min-width:0}
+.wd select{display:block;width:100%;font-weight:600;margin:7px 0}
+.wd option{color:#161522;background:white}
+.wd-day{padding:9px 0;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px}
+.wd-day b{min-width:24px}
+.wd-track,.wd-goals,.wd-set{display:flex;gap:5px;margin:12px 0}
+.wd-track i{height:5px;border-radius:5px;background:currentColor;opacity:.16;flex:1}
+.wd-track i.lit{opacity:1}
+.wd-goals button{flex:1;font-size:clamp(10px,2.95vw,14px);padding:10px 0}
+.wd-goals strong{display:block;font-size:17px;margin-top:5px}
+.wd-set{align-items:center;font-size:14px}
+.wd-set label{flex:1}
+.wd-set input{width:62px;text-align:center;font-size:18px}
+.wd-set button{min-width:80px}
+.wd button[aria-pressed=true]{background:#184aba!important;color:white!important;border-color:#184aba!important}
+.wd #wd-rest{margin-left:10px;width:78px;text-align:center}
+.wd #wd-hold{width:100%;min-height:52px}

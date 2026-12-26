@@ -6,3 +6,14 @@ body[data-design=ice][data-theme=ice][data-variant][data-color-theme] #view .cal
 /* Let notes wrap at spaces/hyphenation points and grow their calendar row. */
 body[data-design=ice][data-theme=ice][data-variant][data-color-theme] #view .calendar-month .cal-cell{height:auto!important;max-height:none!important;aspect-ratio:auto!important;min-width:0;align-self:stretch}
 body[data-design=ice][data-theme=ice][data-variant][data-color-theme] #view .calendar-month .calendar-day-text{display:block;width:100%;min-width:0;max-width:100%;height:auto;white-space:pre-wrap!important;word-break:normal!important;overflow-wrap:break-word!important;hyphens:auto;-webkit-hyphens:auto;hyphenate-character:'-';font-size:10px!important;line-height:1.35!important;letter-spacing:normal!important;overflow:visible!important;text-overflow:clip!important;-webkit-line-clamp:unset!important;margin:2px 0;flex:0 0 auto}
+
+/* A two-tone ring remains visible over both custom fills and shift colors. */
+body #view#view .calendar-month .cal-cell.today:not(.outside)[data-date]{
+ outline:3px solid #e32842!important;outline-offset:-3px!important;
+ box-shadow:inset 0 0 0 4px #fff!important
+}
+body #view#view .calendar-month .cal-cell.today:not(.outside)[data-date] .calendar-cell-top .calendar-date-number{
+ display:inline-flex!important;align-items:center;justify-content:center;min-width:20px;height:19px;
+ color:#fff!important;background:#bb1031!important;border-radius:12px!important;font-weight:800!important;
+ box-shadow:0 0 0 1px #fff!important;line-height:18px!important
+}
