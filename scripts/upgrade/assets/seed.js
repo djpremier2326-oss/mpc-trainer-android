@@ -1,0 +1,12 @@
+if(state.notes.length||state.wishes?.length)throw Error('Expected fresh emulator');
+const now=new Date().toISOString();
+state.notes=[{id:'sample',title:'Пример',text:'Запись до обновления',created:now,updated:now}];
+ensureHourlyDay('2026-10-11')[13].text='Проверка';
+state.prefs.calendarDayNotes={'2026-10-11':{text:'Работа',icons:['work']}};
+state.mediaFolders=[{id:'probe',name:'Скрытая',hidden:true}];
+await mediaPut({id:'m1',folder:'probe',name:'check.png',type:'image/png',blob:new Blob(['original']),created:Date.now()});
+await wishPhoto('put','check-video',new Blob(['original video bytes'],{type:'video/mp4'}));
+state.wishes=[{id:'check-video',title:'Проверка',why:'',done:false,kind:'video',duration:1}];
+workoutEnsure().exercises.pull.stage=2;
+if(!persist())throw Error('Save failed');
+await vaultCheckpoint(true);

@@ -18,7 +18,7 @@ final class VaultCrypto {
     private final SecretKey testKey;
     VaultCrypto(Context context){this(context,null);}
     VaultCrypto(Context context,SecretKey testKey){this.context=context;this.testKey=testKey;}
-    private SecretKey deviceKey()throws Exception{
+    private synchronized SecretKey deviceKey()throws Exception{
         if(testKey!=null)return testKey;
         KeyStore store=KeyStore.getInstance("AndroidKeyStore");store.load(null);
         String alias="black-deeds-private-vault-v1";
@@ -31,7 +31,7 @@ final class VaultCrypto {
         PBEKeySpec spec=new PBEKeySpec(password,salt,ITERATIONS,256);
         try{return new SecretKeySpec(SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).getEncoded(),"AES");}finally{spec.clearPassword();}
     }
-    synchronized void seal(InputStream in,OutputStream out,boolean portable)throws Exception{
+    void seal(InputStream in,OutputStream out,boolean portable)throws Exception{
         if(portable)throw new IOException("Переносная копия создаётся только по запросу пользователя");
         sealWithKey(in,out,deviceKey(),new byte[16],false);
     }
@@ -43,7 +43,7 @@ final class VaultCrypto {
             authenticate(cipher,header,index++,n);target.writeInt(n);target.write(iv);target.write(cipher.doFinal(block,0,n));if(n==0)break;
         }
     }
-    synchronized void open(InputStream in,OutputStream out,char[] password)throws Exception{
+    void open(InputStream in,OutputStream out,char[] password)throws Exception{
         try{
             DataInputStream source=new DataInputStream(in);byte[] header=new byte[21];source.readFully(header);
             if(!Arrays.equals(Arrays.copyOf(header,4),MAGIC))throw new IOException("Нужна зашифрованная копия «Чёрных дел»");

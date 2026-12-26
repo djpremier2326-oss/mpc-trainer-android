@@ -7,7 +7,7 @@ function remember(){if(restoring||!bridge?.rememberRuntimePlace)return;try{bridg
 let cached=null;try{if(bridge?.runtimePlace)cached=JSON.parse(bridge.runtimePlace()||'null')}catch{}
 const oldRender=render;render=function(){oldRender();remember()};
 const oldWorkout=renderWorkout;renderWorkout=function(){oldWorkout();remember()};
-window.onPlannerPause=remember;
+window.onPlannerPause=()=>{flushNote();remember()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)remember()});
 document.addEventListener('scroll',()=>{clearTimeout(scrollTimer);scrollTimer=setTimeout(remember,80)},true);
 if(cached&&['day','week','month','calendar','notes','photos','workout','savings','events','wishes','betting'].includes(cached.tab)){

@@ -965,3 +965,24 @@ test('Planner 197 creates additional hidden folders and tracks Wade steps',async
   assert.deepEqual(errors,[]);
  }finally{await context.close()}
 });
+
+test('Planner 198 batches note typing, saves on pause and on navigation',async()=>{
+ const {page,context,errors}=await open();
+ try{
+  await page.evaluate(()=>{navigate(selected,'notes');addNote();window.writes=0;const save=persist;persist=()=>{writes++;return save()}});
+  const result=await page.evaluate(()=>{
+   const editor=$('note-rich');
+   for(let i=1;i<=200;i++){
+    editor.textContent='я'.repeat(i<=120?i:240-i);
+    editor.dispatchEvent(new InputEvent('input',{bubbles:true}));
+   }
+   const during=writes;onPlannerPause();
+   return [during,writes,JSON.parse(localStorage.getItem(KEY)).notes[0].text.length];
+  });
+  assert.deepEqual(result,[0,1,40]);
+  await page.fill('#note-rich','после удаления');
+  await page.evaluate(()=>navigate(selected,'calendar'));await page.reload();
+  assert.equal(await page.evaluate(()=>state.notes[0].text),'после удаления');
+  assert.deepEqual(errors,[]);
+ }finally{await context.close()}
+});

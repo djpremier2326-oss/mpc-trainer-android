@@ -1,0 +1,5 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.bytbeat.upgrade">
+ <uses-sdk android:minSdkVersion="35" android:targetSdkVersion="35"/>
+ <application android:hasCode="true"/>
+ <instrumentation android:name=".UpgradeProbe" android:targetPackage="com.bytbeat.dayplan"/>
+</manifest>
