@@ -325,7 +325,7 @@ public class PlannerActivity extends Activity {
             favoriteQueue.execute(()->{
                 String result="";
                 try{
-                    if(size==0)result=favorites.recover(token,id);
+                    if(size<=0)result=favorites.recover(token,id,-size);
                     else{favorites.save(token,id,mime,size);result="ok";}
                 }catch(Exception ignored){}
                 String script="window.favoriteDone&&window.favoriteDone("+JSONObject.quote(token)+","+JSONObject.quote(result)+")";
@@ -427,7 +427,7 @@ public class PlannerActivity extends Activity {
             if(source==null){photoExport.clear();message("Повтори сохранение фотографии");return;}
             new Thread(()->{try{try(InputStream in=new java.io.FileInputStream(source);OutputStream out=getContentResolver().openOutputStream(target,"wt")){
                 if(out==null)throw new java.io.IOException("Файл недоступен");DataVault.copy(in,out);out.flush();}runOnUiThread(()->message("Фотография сохранена на телефон"));
-            }catch(Exception error){runOnUiThread(()->message("Не удалось сохранить фотографию"));}finally{photoExport.clear();}}).start();return;
+            }catch(Exception error){runOnUiThread(()->message("Не удалось сохранить файл"));}finally{photoExport.clear();}}).start();return;
         }
         if(result!=RESULT_OK||data==null||data.getData()==null){if(request==SAVE)pendingBackup=null;if(request==VAULT_EXPORT&&pendingVaultExport!=null){pendingVaultExport.delete();pendingVaultExport=null;}return;}
         Uri uri=data.getData();

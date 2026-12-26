@@ -4,8 +4,45 @@ function wishImageSource(value){if(value instanceof Blob){const url=URL.createOb
 function wishPreviewNotice(img,message){let label=img.parentElement.querySelector('.wish-media-status');if(!message){label?.remove();return}if(!label){label=document.createElement('span');label.className='wish-media-status';label.setAttribute('role','status');img.parentElement.append(label)}label.textContent=message}
 function wishLoadImage(img,src){return new Promise((resolve,reject)=>{const timer=setTimeout(()=>done(Error('Фото не загрузилось')),8000);function done(error){clearTimeout(timer);img.onload=null;img.onerror=null;error?reject(error):resolve()}img.onload=()=>done();img.onerror=()=>done(Error('Фото не загрузилось'));img.loading='eager';img.src=src})}
 async function wishVideoPreview(media){const video=document.createElement('video'),url=media instanceof Blob?URL.createObjectURL(media):media;video.muted=true;video.playsInline=true;video.preload='auto';try{return await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('Превью видео не загрузилось')),10000);function capture(){try{if(!video.videoWidth||!video.videoHeight)throw Error();const c=document.createElement('canvas'),scale=Math.min(1,640/Math.max(video.videoWidth,video.videoHeight));c.width=Math.max(1,Math.round(video.videoWidth*scale));c.height=Math.max(1,Math.round(video.videoHeight*scale));c.getContext('2d').drawImage(video,0,0,c.width,c.height);clearTimeout(timer);resolve(c.toDataURL('image/jpeg',.7))}catch{clearTimeout(timer);reject(Error('Превью видео не загрузилось'))}}video.onloadeddata=()=>{if(Number.isFinite(video.duration)&&video.duration>.15){video.onseeked=capture;video.currentTime=Math.min(.25,video.duration/3)}else capture()};video.onerror=()=>{clearTimeout(timer);reject(Error('Не удалось прочитать видео'))};video.src=url})}finally{video.pause();video.removeAttribute('src');video.load();if(media instanceof Blob)URL.revokeObjectURL(url)}}
-async function wishReadPreview(id){let timer;try{return await Promise.race([wishPhoto('get',id),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Файл не удалось загрузить')),5000)})])}finally{clearTimeout(timer)}}
-async function wishLoadPreviews(rows,token){let next=0;await Promise.all(Array.from({length:Math.min(4,rows.length)},async()=>{while(next<rows.length){const row=rows[next++];if(token!==wishViewToken||tab!=='wishes')return;const img=document.querySelector('[data-wish-image="'+row.id+'"]');if(!img)continue;wishPreviewNotice(img,'Загрузка…');try{if(row.kind==='video'){try{if(!row.poster)throw Error();await wishLoadImage(img,row.poster)}catch{if(token!==wishViewToken||tab!=='wishes')return;const media=await wishReadPreview(row.id);if(!media)throw Error('Файл недоступен');const poster=await wishVideoPreview(media);if(token!==wishViewToken||tab!=='wishes')return;await wishLoadImage(img,poster)}}else{const media=await wishReadPreview(row.id);if(!media)throw Error('Файл недоступен');if(token!==wishViewToken||tab!=='wishes')return;await wishLoadImage(img,wishImageSource(media))}if(token===wishViewToken&&img.isConnected)wishPreviewNotice(img,'')}catch(error){if(token===wishViewToken&&img.isConnected)wishPreviewNotice(img,error.message||'Не удалось загрузить файл')}}}))}
+// A slow vault read is still useful. Release its queue slot, never discard the result.
+async function wishLoadPreviews(rows,token){
+ const pending=new Set(),all=[];
+ for(const row of rows){
+  if(token!==wishViewToken||tab!=='wishes')break;
+  const img=document.querySelector('[data-wish-image="'+row.id+'"]');
+  if(!img)continue;
+  const current=()=>token===wishViewToken&&tab==='wishes'&&img.isConnected;
+  let free;
+  const slot=new Promise(resolve=>free=resolve);
+  pending.add(slot);
+  function release(){pending.delete(slot);free()}
+  const slow=setTimeout(()=>{release();if(current())wishPreviewNotice(img,'Ищу файл в локальных копиях…')},1500);
+  all.push((async()=>{
+   wishPreviewNotice(img,'Загрузка…');
+   if(row.kind==='video'&&row.poster){
+    try{await wishLoadImage(img,row.poster);return}catch{}
+   }
+   if(!current())return;
+   const media=await wishPhoto('get',row.id);
+   if(!current())return;
+   if(!media)throw Error('Файл недоступен');
+   try{
+    const src=row.kind==='video'?await wishVideoPreview(media):wishImageSource(media);
+    if(current())await wishLoadImage(img,src);
+   }catch{
+    if(!current())return;
+    const good=await findPlayableFavorite(row,media,current);
+    if(!current())return;
+    if(!good)throw Error('Нажми для проверки файла');
+    await wishLoadImage(img,row.kind==='video'?await wishVideoPreview(good):wishImageSource(good));
+   }
+  })().then(()=>{if(current())wishPreviewNotice(img,'')},err=>{
+   if(current())wishPreviewNotice(img,err.message||'Нажми для проверки файла');
+  }).finally(()=>{clearTimeout(slow);release()}));
+  if(pending.size>=4)await Promise.race(pending);
+ }
+ await Promise.all(all);
+}
 let wishDraftKind='photo',wishDraftPoster=null,wishDraftDuration=0,wishDraftUrl=null,wishDetailUrl=null;
 let wishDraftPhoto=null,wishDraftId=null,wishViewToken=0,wishDraftVersion=0,wishPhotoRequest=0,wishDetailRequest=0;
 function validWishes(rows){return Array.isArray(rows)&&rows.length<=100&&new Set(rows.map(x=>x?.id)).size===rows.length&&rows.every(x=>x&&/^[a-z0-9-]{1,100}$/.test(x.id)&&typeof x.title==='string'&&x.title.length<=120&&typeof x.why==='string'&&x.why.length<=2000&&typeof x.done==='boolean'&&(x.kind===undefined||x.kind==='photo'||x.kind==='video')&&(x.poster===undefined||(typeof x.poster==='string'&&x.poster.length<=400000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(x.poster)))&&(x.duration===undefined||(Number.isFinite(x.duration)&&x.duration>0&&x.duration<=60))&&(x.photo===undefined||(typeof x.photo==='string'&&(x.kind==='video'?x.photo.length<=28000000&&/^data:video\/(mp4|webm|3gpp|quicktime|x-m4v);base64,[A-Za-z0-9+/=]+$/.test(x.photo):x.photo.length<=400000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(x.photo)))))}
@@ -57,15 +94,12 @@ async function mirrorFavorite(id,value){
   if(await favoriteTransfer(token,id,file.type,file.size)!=='ok')throw Error('Не удалось защитить файл. Проверь свободное место');
  }finally{AndroidFiles.favoriteClear(token)}
 }
-async function recoverFavorite(id,name=wishDatabaseName()){
- if(!window.AndroidFiles?.favoriteTransfer||!state.wishes?.some(w=>w.id===id))return;
- const key=name+':'+id;
- if(favoriteRecoveries.has(key))return favoriteRecoveries.get(key);
+async function readFavoriteCopy(id,cursor=0){
  const token=crypto.randomUUID();
- const job=(async()=>{
-  const result=await favoriteTransfer(token,id);
+ try{
+  const result=await favoriteTransfer(token,id,'',-cursor);
   if(!result)return;
-  const {mime,start,size}=JSON.parse(result),parts=[];
+  const {mime,start,size,next}=JSON.parse(result),parts=[];
   for(let offset=0;offset<size;offset+=196608){
    const n=Math.min(196608,size-offset),text=atob(AndroidFiles.favoriteRead(token,start+offset,n));
    if(text.length!==n)throw Error('Копия прочитана не полностью');
@@ -73,14 +107,75 @@ async function recoverFavorite(id,name=wishDatabaseName()){
    parts.push(part);
    if(parts.length%8===0)await new Promise(r=>setTimeout(r,0));
   }
+  return {file:new Blob(parts,{type:mime}),next};
+ }finally{AndroidFiles.favoriteClear(token)}
+}
+// Keep the previous bytes intact and prefer a repaired copy for this database only.
+const repairedKey=id=>'repair:'+id;
+async function rememberFavorite(id,name,file){
+ if(name!==wishDatabaseName()||!state.wishes?.some(w=>w.id===id))return false;
+ try{
+  const db=await wishPhotoDb(name);
+  try{await wishDatabaseOperation(db,'put',repairedKey(id),file)}finally{db.close()}
+  return true;
+ }catch{toast('Файл открыт из копии. Проверь свободное место');return false}
+}
+let readQueue=Promise.resolve();
+async function recoverFavorite(id,name=wishDatabaseName()){
+ if(!window.AndroidFiles?.favoriteTransfer||!state.wishes?.some(w=>w.id===id))return;
+ const key=name+':'+id;
+ if(favoriteRecoveries.has(key))return favoriteRecoveries.get(key);
+ const job=readQueue.then(async()=>{
   if(wishDatabaseName()!==name||!state.wishes?.some(w=>w.id===id))return;
-  const blob=new Blob(parts,{type:mime});
-  try{const db=await wishPhotoDb(name);try{await wishDatabaseOperation(db,'put',id,blob)}finally{db.close()}}
-  catch{toast('Файл открыт из копии. Проверь свободное место')}
-  return blob;
- })();
+  const copy=await readFavoriteCopy(id);
+  if(!copy||wishDatabaseName()!==name||!state.wishes?.some(w=>w.id===id))return;
+  await rememberFavorite(id,name,copy.file);
+  return copy.file;
+ });
+ readQueue=job.catch(()=>{});
  favoriteRecoveries.set(key,job);
- try{return await job}finally{favoriteRecoveries.delete(key);AndroidFiles.favoriteClear(token)}
+ try{return await job}finally{favoriteRecoveries.delete(key)}
+}
+async function playableFavorite(item,file){
+ if(!file)return false;
+ try{
+  if(item.kind==='video')await wishVideoPreview(file);
+  else{
+   const blob=file instanceof Blob?file:await (await fetch(file)).blob();
+   const bitmap=await createImageBitmap(blob);bitmap.close();
+  }
+  return true;
+ }catch{return false}
+}
+async function findPlayableFavorite(item,failed,active){
+ const id=item.id,name=wishDatabaseName();
+ const live=()=>active()&&name===wishDatabaseName()&&state.wishes?.some(w=>w.id===id);
+ async function accept(file){
+  if(!file||!live()||!await playableFavorite(item,file)||!live())return;
+  await rememberFavorite(id,name,file);return file;
+ }
+ // Detached IndexedDB blobs can sometimes still be read as standalone bytes.
+ if(failed instanceof Blob&&failed.size)try{
+  const bytes=await failed.arrayBuffer();
+  const copy=await accept(new Blob([bytes],{type:failed.type}));if(copy)return copy;
+ }catch{}
+ let names=[name];
+ try{names.push(...await wishExistingDatabases())}catch{}
+ for(const source of new Set(names)){
+  if(!live())return;
+  try{
+   const db=await wishOpenExisting(source);if(!db)continue;
+   let file;try{file=await wishDatabaseOperation(db,'get',id)}finally{db.close()}
+   const good=await accept(file);if(good)return good;
+  }catch{}
+ }
+ if(!window.AndroidFiles?.favoriteTransfer)return;
+ for(let cursor=0;live();){
+  const copy=await readFavoriteCopy(id,cursor);if(!copy)return;
+  const good=await accept(copy.file);if(good)return good;
+  if(!(copy.next>cursor))return;
+  cursor=copy.next;
+ }
 }
 async function wishPhoto(action,id,value){
  if(action==='put')await mirrorFavorite(id,value);
@@ -102,7 +197,14 @@ async function wishLocalPhoto(action,id,value){
  if(action==='put'&&value instanceof Blob){const bytes=await value.arrayBuffer();if(bytes.byteLength!==value.size)throw Error('Файл прочитан не полностью');value=new Blob([bytes],{type:value.type})}
  const name=wishDatabaseName(),db=await wishPhotoDb(name);
  try{
+  if(action==='get'){
+   const repaired=await wishDatabaseOperation(db,'get',repairedKey(id));
+   if(repaired instanceof Blob&&repaired.size){
+    try{if((await repaired.slice(-1).arrayBuffer()).byteLength===1)return repaired}catch{}
+   }else if(typeof repaired==='string'&&repaired)return repaired;
+  }
   const result=await wishDatabaseOperation(db,action,id,value);
+  if(action==='put')await wishDatabaseOperation(db,'delete',repairedKey(id));
   if(action!=='get'||(result instanceof Blob?result.size>0:!!result))return result;
   // Resolve only this exact card ID in existing private favorite stores. Do not
   // recreate cards, inspect public albums or change the selected database.
@@ -110,7 +212,7 @@ async function wishLocalPhoto(action,id,value){
    if(otherName===name)continue;
    const other=await wishOpenExisting(otherName);if(!other)continue;
    let found;try{found=await wishDatabaseOperation(other,'get',id)}finally{other.close()}
-   if(found!==undefined){await wishDatabaseOperation(db,'put',id,found);return found}
+   if(found instanceof Blob?found.size>0:!!found){await wishDatabaseOperation(db,'put',id,found);return found}
   }
   return undefined;
  }finally{db.close()}
@@ -144,47 +246,88 @@ function shuffleWishes(){
  if(![false,true].some(done=>rows.filter(x=>x.done===done).length>1))return false;
  return wishCommit(shuffledWishRows(rows));
 }
-async function renderWishes(){wishReleasePreviewUrls();if(!$('view').querySelector('.wishes-page'))shuffleWishes();const token=++wishViewToken;$('title').textContent='Мои желания';$('subtitle').textContent='Помни, ради чего ты стараешься';const rows=state.wishes||[];$('view').innerHTML=`<section class="wishes-page"><div class="wishes-heading"><h2>Всё начинается с мечты</h2><div class="wishes-heading-actions"><button class="btn primary" data-wish-add>+ Добавить</button><button class="btn wish-shuffle" data-wish-shuffle aria-label="Перемешать фотографии" title="Перемешать фотографии" ${[false,true].some(done=>rows.filter(x=>x.done===done).length>1)?'':'disabled'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h3c5 0 7 12 12 12h3m-4-4 4 4-4 4M3 18h3c2 0 3.5-2 5-5M14 8c1-1.2 2.5-2 4-2h3m-4-4 4 4-4 4"/></svg></button></div></div>${!rows.length?'<div class="wish-empty"><strong>Представь, что это уже твоё</strong><p>Добавь фото или короткое видео своей мечты. Подпись — по желанию.</p><button class="btn primary" data-wish-add>Добавить первое желание</button></div>':''}${[false,true].map(done=>{const group=rows.filter(x=>x.done===done);return group.length?`${done?'<h3>Уже получилось ✓</h3>':''}<div class="wish-grid">${group.map(x=>`<article class="wish-card"><button class="wish-open" data-wish-open="${x.id}" aria-label="${esc(x.title||(x.kind==='video'?'Открыть видео':'Открыть фото'))}"><div class="wish-image">${x.kind==='video'?'<span class="wish-play" aria-hidden="true">▶</span>':''}<img data-wish-image="${x.id}" alt="${esc(x.title)}" loading="eager" decoding="async"></div><div class="wish-copy"><small>${x.done?'ИСПОЛНЕНО':'МОЁ ЖЕЛАНИЕ'}</small><h3>${esc(x.title)}</h3><p>${esc(x.why)}</p></div></button><div class="wish-actions"><button class="btn" data-wish-done="${x.id}">${x.done?'Вернуть в желания':'✓ Исполнено'}</button><button class="btn" data-wish-edit="${x.id}" aria-label="Изменить">✎</button><button class="btn" data-wish-up="${x.id}" aria-label="Выше">↑</button><button class="btn" data-wish-down="${x.id}" aria-label="Ниже">↓</button><button class="btn" data-wish-delete="${x.id}" aria-label="Удалить">×</button></div></article>`).join('')}</div>`:''}).join('')}</section>`;await wishLoadPreviews(rows,token)}
-async function showWish(id){wishDialogs();const request=++wishDetailRequest;const item=(state.wishes||[]).find(x=>x.id===id);if(!item)return;let photo;
- try{photo=await wishPhoto('get',id)}catch{}
+async function renderWishes(){wishReleasePreviewUrls();const token=++wishViewToken;$('title').textContent='Мои желания';$('subtitle').textContent='Помни, ради чего ты стараешься';const rows=state.wishes||[];$('view').innerHTML=`<section class="wishes-page"><div class="wishes-heading"><h2>Всё начинается с мечты</h2><div class="wishes-heading-actions"><button type="button" class="btn" data-recheck-wishes>Проверить файлы</button><button class="btn primary" data-wish-add>+ Добавить</button><button class="btn wish-shuffle" data-wish-shuffle aria-label="Перемешать фотографии" title="Перемешать фотографии" ${[false,true].some(done=>rows.filter(x=>x.done===done).length>1)?'':'disabled'}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h3c5 0 7 12 12 12h3m-4-4 4 4-4 4M3 18h3c2 0 3.5-2 5-5M14 8c1-1.2 2.5-2 4-2h3m-4-4 4 4-4 4"/></svg></button></div></div>${!rows.length?'<div class="wish-empty"><strong>Представь, что это уже твоё</strong><p>Добавь фото или короткое видео своей мечты. Подпись — по желанию.</p><button class="btn primary" data-wish-add>Добавить первое желание</button></div>':''}${[false,true].map(done=>{const group=rows.filter(x=>x.done===done);return group.length?`${done?'<h3>Уже получилось ✓</h3>':''}<div class="wish-grid">${group.map(x=>`<article class="wish-card"><button class="wish-open" data-wish-open="${x.id}" aria-label="${esc(x.title||(x.kind==='video'?'Открыть видео':'Открыть фото'))}"><div class="wish-image">${x.kind==='video'?'<span class="wish-play" aria-hidden="true">▶</span>':''}<img data-wish-image="${x.id}" alt="${esc(x.title)}" loading="eager" decoding="async"></div><div class="wish-copy"><small>${x.done?'ИСПОЛНЕНО':'МОЁ ЖЕЛАНИЕ'}</small><h3>${esc(x.title)}</h3><p>${esc(x.why)}</p></div></button><div class="wish-actions"><button class="btn" data-wish-done="${x.id}">${x.done?'Вернуть в желания':'✓ Исполнено'}</button><button class="btn" data-wish-edit="${x.id}" aria-label="Изменить">✎</button><button class="btn" data-wish-up="${x.id}" aria-label="Выше">↑</button><button class="btn" data-wish-down="${x.id}" aria-label="Ниже">↓</button><button class="btn" data-wish-delete="${x.id}" aria-label="Удалить">×</button></div></article>`).join('')}</div>`:''}).join('')}</section>`;await wishLoadPreviews(rows,token)}
+async function showWish(id){wishDialogs();const request=++wishDetailRequest;const item=(state.wishes||[]).find(x=>x.id===id);if(!item)return;
  if(request!==wishDetailRequest||tab!=='wishes')return;releaseWishUrl('detail');$('wish-detail-content').innerHTML=`<div class="dialog-head"><h2>${esc(item.title)}</h2><button data-close="wish-detail" aria-label="Закрыть">×</button></div>${item.kind==='video'?'<video class="wish-detail-video" controls playsinline preload="metadata"></video>':'<img class="wish-detail-image" alt="">'}<p class="wish-why">${esc(item.why)}</p><button class="btn primary" data-close="wish-detail">${item.done?'У меня получилось':'Я к этому иду'}</button>`;
  const dialog=$('wish-detail'),player=dialog.querySelector('video,img'),status=document.createElement('p');
- player.after(status);dialog.showModal();
+ const save=document.createElement('button');save.className='btn';save.textContent='Сохранить на телефон';save.hidden=true;
+ const retry=document.createElement('button');retry.className='btn';retry.textContent='Проверить ещё раз';retry.hidden=true;
+ player.after(status,save,retry);
+ status.setAttribute('role','status');status.textContent='Открываю файл…';
+ player.hidden=true;dialog.dataset.photoId=id;if(!dialog.open)dialog.showModal();
  const active=()=>dialog.open&&request===wishDetailRequest&&tab==='wishes';
- function missing(){player.hidden=true;status.textContent='Не удалось открыть файл. Проверь локальные копии или выбери файл заново. Карточка сохранена.'}
- if(!photo){missing();return}
+ let currentFile=null,attempted=false;
+ save.onclick=async()=>{if(!currentFile)return;save.disabled=true;try{await window.saveFavoriteFile(currentFile)}catch{status.textContent='Не удалось прочитать файл для сохранения'}finally{save.disabled=false}};
+ retry.onclick=()=>showWish(id);
+ function missing(message){
+  player.hidden=true;retry.hidden=false;status.textContent=message;
+  if(currentFile)status.textContent+=' Можно сохранить файл и попробовать открыть во внешнем приложении.';
+ }
  function display(file){
+  currentFile=file;save.hidden=false;player.hidden=false;
   releaseWishUrl('detail');
   wishDetailUrl=file instanceof Blob?URL.createObjectURL(file):null;
   player.src=wishDetailUrl||file;
  }
- let attempt=0;
  player.onerror=async()=>{
   if(!active())return;
-  status.textContent='Проверяю копию файла…';
-  if(attempt++===0&&photo instanceof Blob){
-   try{
-    const bytes=await photo.arrayBuffer();
+  if(!attempted){
+   attempted=true;status.textContent='Проверяю другие копии…';
+   try{const backup=await findPlayableFavorite(item,currentFile,active);
     if(!active())return;
-    if(bytes.byteLength===photo.size){display(new Blob([bytes],{type:photo.type}));return}
+    if(backup){display(backup);return}
    }catch{}
   }
-  if(attempt<=2){
-   attempt=3;
-   try{const backup=await recoverFavorite(id);if(!active())return;if(backup){display(backup);return}}catch{}
-  }
-  if(active())missing();
+  if(active())missing('Не удалось воспроизвести файл в приложении.');
  };
- player.onloadeddata=player.onload=()=>{status.textContent=''};
- display(photo);
+ player.onloadeddata=player.onload=player.onloadedmetadata=()=>{
+  if(active())status.textContent=attempted?'Открыто из проверенной копии.':'';
+ };
+ const slow=setTimeout(()=>{if(active())status.textContent='Проверяю локальные копии. Это может занять несколько минут…'},1500);
+ try{
+  const file=await wishPhoto('get',id);
+  if(!active())return;
+  if(file)display(file);
+  else missing('Для этой карточки файл не найден в доступных копиях. Карточка сохранена.');
+ }catch{if(active())missing('Не удалось завершить поиск. Проверь свободное место и повтори.')}
+ finally{clearTimeout(slow)}
 }
-
 document.addEventListener('change',async e=>{if(e.target.id!=='wish-file')return;const file=e.target.files[0];if(!file)return;const version=wishDraftVersion,request=++wishPhotoRequest;$('wish-save').disabled=true;$('wish-error').textContent='Подготавливаю файл…';try{if(file.type.startsWith('video/')){const result=await prepareWishVideo(file);if(version!==wishDraftVersion||request!==wishPhotoRequest||!$('wish-editor').open)return;releaseWishUrl('draft');wishDraftPhoto=result.blob;wishDraftKind='video';wishDraftPoster=result.poster;wishDraftDuration=result.duration;wishDraftUrl=URL.createObjectURL(result.blob);$('wish-draft-image').hidden=true;$('wish-draft-video').src=wishDraftUrl;$('wish-draft-video').hidden=false;$('wish-error').textContent='';return}if(!file.type.startsWith('image/')||file.size>30000000)throw Error('Выбери изображение размером до 30 МБ');const bitmap=await createImageBitmap(file,{resizeWidth:1200,resizeQuality:'high'});let photo;try{const canvas=document.createElement('canvas');const ratio=Math.min(1,1200/Math.max(bitmap.width,bitmap.height));canvas.width=Math.max(1,Math.round(bitmap.width*ratio));canvas.height=Math.max(1,Math.round(bitmap.height*ratio));canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);photo=canvas.toDataURL('image/jpeg',.78);if(photo.length>400000)photo=canvas.toDataURL('image/jpeg',.45);if(photo.length>400000)throw Error('Выбери фото меньшего размера')}finally{bitmap.close()}if(version!==wishDraftVersion||request!==wishPhotoRequest||!$('wish-editor').open)return;releaseWishUrl('draft');$('wish-draft-video').pause();$('wish-draft-video').removeAttribute('src');$('wish-draft-video').hidden=true;wishDraftKind='photo';wishDraftPoster=null;wishDraftDuration=0;wishDraftPhoto=photo;$('wish-draft-image').src=photo;$('wish-draft-image').hidden=false;$('wish-error').textContent=''}catch(error){if(version===wishDraftVersion&&request===wishPhotoRequest)$('wish-error').textContent=error.message||'Не удалось открыть фото'}finally{if(version===wishDraftVersion&&request===wishPhotoRequest)$('wish-save').disabled=false}});
 document.addEventListener('submit',async e=>{if(e.target.id!=='wish-form')return;e.preventDefault();if(!wishDraftPhoto){$('wish-error').textContent='Сначала выбери фото или видео';return}const title=e.target.elements.title.value.trim(),why=e.target.elements.why.value.trim();const prior=wishDraftId,id=crypto.randomUUID(),rows=(state.wishes||[]).slice(),index=rows.findIndex(x=>x.id===prior);if(index<0&&rows.length>=100){$('wish-error').textContent='Можно сохранить до 100 желаний';return}$('wish-save').disabled=true;try{await wishPhoto('put',id,wishDraftPhoto);
  if(rows.length!==(state.wishes||[]).length||rows.some((row,i)=>row!==state.wishes[i]))throw Error('Список изменился. Повтори сохранение');
  const item={id,title,why,done:index>=0?rows[index].done:false,...(wishDraftKind==='video'?{kind:'video',poster:wishDraftPoster,duration:wishDraftDuration}:{})};if(index>=0)rows[index]=item;else rows.push(item);if(!wishCommit(rows))throw Error('Не удалось сохранить запись');if(prior)wishPhoto('delete',prior).catch(()=>{});$('wish-editor').close();if(tab==='wishes')renderWishes()}catch(error){if(!state.wishes?.some(w=>w.id===id))await wishPhoto('delete',id).catch(()=>{});$('wish-error').textContent=error.message}finally{$('wish-save').disabled=false}});
-document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;try{if(b.hasAttribute('data-wish-shuffle')){if(shuffleWishes())renderWishes();return}if(b.hasAttribute('data-wish-add'))return editWish();if(b.dataset.wishEdit)return editWish(b.dataset.wishEdit);if(b.dataset.wishOpen)return await showWish(b.dataset.wishOpen);const rows=(state.wishes||[]).map(x=>({...x}));const id=b.dataset.wishDone||b.dataset.wishDelete||b.dataset.wishUp||b.dataset.wishDown;if(!id)return;const i=rows.findIndex(x=>x.id===id);if(i<0)return;if(b.dataset.wishDelete){if(!confirm(rows[i].title?'Удалить желание «'+rows[i].title+'»?':rows[i].kind==='video'?'Удалить видео?':'Удалить фотографию?'))return;rows.splice(i,1)}else if(b.dataset.wishDone)rows[i].done=!rows[i].done;else{const group=rows.map((x,index)=>({x,index})).filter(v=>v.x.done===rows[i].done),at=group.findIndex(v=>v.index===i),other=group[at+(b.dataset.wishUp?-1:1)];if(!other)return;[rows[i],rows[other.index]]=[rows[other.index],rows[i]]}if(wishCommit(rows)){renderWishes();if(b.dataset.wishDelete)await wishPhoto('delete',id)}}catch{toast('Не удалось выполнить действие')}});
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;try{if(b.hasAttribute('data-recheck-wishes'))return checkWishFiles(b);if(b.hasAttribute('data-wish-shuffle')){if(shuffleWishes())renderWishes();return}if(b.hasAttribute('data-wish-add'))return editWish();if(b.dataset.wishEdit)return editWish(b.dataset.wishEdit);if(b.dataset.wishOpen)return await showWish(b.dataset.wishOpen);const rows=(state.wishes||[]).map(x=>({...x}));const id=b.dataset.wishDone||b.dataset.wishDelete||b.dataset.wishUp||b.dataset.wishDown;if(!id)return;const i=rows.findIndex(x=>x.id===id);if(i<0)return;if(b.dataset.wishDelete){if(!confirm(rows[i].title?'Удалить желание «'+rows[i].title+'»?':rows[i].kind==='video'?'Удалить видео?':'Удалить фотографию?'))return;rows.splice(i,1)}else if(b.dataset.wishDone)rows[i].done=!rows[i].done;else{const group=rows.map((x,index)=>({x,index})).filter(v=>v.x.done===rows[i].done),at=group.findIndex(v=>v.index===i),other=group[at+(b.dataset.wishUp?-1:1)];if(!other)return;[rows[i],rows[other.index]]=[rows[other.index],rows[i]]}if(wishCommit(rows)){renderWishes();if(b.dataset.wishDelete)await wishPhoto('delete',id)}}catch{toast('Не удалось выполнить действие')}});
 
 function stopWishVideos(){document.querySelectorAll('#wish-editor video,#wish-detail video').forEach(v=>v.pause());}
 document.addEventListener('close',e=>{if(e.target.id==='wish-editor'){++wishDraftVersion;++wishPhotoRequest;stopWishVideos();releaseWishUrl('draft')}if(e.target.id==='wish-detail'){++wishDetailRequest;stopWishVideos();releaseWishUrl('detail')}},true);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')stopWishVideos()});
+
+async function checkWishFiles(button){
+ const rows=[...(state.wishes||[])],token=wishViewToken;
+ const active=()=>button.isConnected&&tab==='wishes'&&token===wishViewToken;
+ const status=document.createElement('p');status.setAttribute('role','status');
+ document.getElementById('wish-check-result')?.remove();status.id='wish-check-result';
+ button.closest('.wishes-heading').after(status);button.disabled=true;
+ let opened=0,fromCopy=0;
+ try{
+  for(const [index,row] of rows.entries()){
+   if(!active())return;
+   status.textContent='Проверяю '+(index+1)+' из '+rows.length+'…';
+   const img=document.querySelector('[data-wish-image="'+row.id+'"]');
+   try{
+    let file=await wishPhoto('get',row.id);
+    if(!active())return;
+    if(!file)throw Error();
+    if(!await playableFavorite(row,file)){
+     file=await findPlayableFavorite(row,file,active);if(!file)throw Error();
+     fromCopy++;
+    }
+    if(!active())return;
+    opened++;
+    wishPreviewNotice(img,'');
+    if(!img.naturalWidth)await wishLoadPreviews([row],token);
+   }catch{if(active())wishPreviewNotice(img,'Не открылось · нажми для проверки')}
+  }
+  status.textContent='Открылось '+opened+' из '+rows.length+'. Из других копий после ошибки — '+fromCopy+'. Не открылось — '+(rows.length-opened)+'.';
+ }finally{button.disabled=false}
+}

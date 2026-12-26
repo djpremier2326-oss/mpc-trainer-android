@@ -6,7 +6,7 @@ final class PhotoExportSession {
  private final File cache;private File file;private FileOutputStream output;private long bytes;private String name,mime;
  PhotoExportSession(File cache){this.cache=cache;}
  synchronized boolean begin(String name,String mime){
-  if(file!=null||name==null||mime==null||!mime.matches("image/(jpeg|png|webp|gif|heic|heif|avif|bmp)"))return false;
+  if(file!=null||name==null||mime==null||!mime.matches("image/(jpeg|png|webp|gif|heic|heif|avif|bmp)|video/(mp4|webm|3gpp|quicktime|x-m4v)"))return false;
   try{this.name=name.replaceAll("[^\\p{L}\\p{N}._ -]","_");this.mime=mime;file=File.createTempFile("photo-export-",".tmp",cache);output=new FileOutputStream(file);bytes=0;return true;}catch(IOException e){clear();return false;}
  }
  synchronized boolean chunk(String data){

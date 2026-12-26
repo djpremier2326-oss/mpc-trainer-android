@@ -1,0 +1,71 @@
+name: Verify offline planner 2.3.200
+on:
+  push:
+    branches: [planner-200]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Verify offline images and backup controls
+        env:
+          CHROMIUM_PATH: /usr/bin/google-chrome
+        run: |
+          npm ci
+          python3 scripts/prepare-assets.py
+          node --test --test-name-pattern="favorites have no purple" scripts/ui.test.cjs
+          node --test --test-concurrency=2 scripts/favorites-*.test.cjs scripts/photo-export.test.cjs scripts/data-protection.test.cjs
+      - name: Test Android and assemble the existing signed app
+        run: |
+          base64 --decode signing/planner-debug.keystore.b64 > planner-debug.keystore
+          for attempt in 1 2 3; do
+            if gradle :app:assembleRelease --refresh-dependencies --stacktrace; then break; fi
+            if [ "$attempt" = 3 ]; then exit 1; fi
+            sleep 10
+          done
+          cp app/build/outputs/apk/release/app-release.apk raspisanie-2.3.200.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: offline-planner-2.3.200
+          path: raspisanie-2.3.200.apk
+      - name: Run vault unit tests
+        run: gradle :app:testDebugUnitTest --tests '*DataVaultTest' --tests '*PhotoExportSessionTest'
+      - uses: actions/checkout@v4
+        with:
+          ref: apk-downloads
+          path: baseline
+          sparse-checkout: downloads/raspisanie-2.3.196.apk
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 51963733468
+          name: offline-planner-2.3.199
+          path: previous
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: bash scripts/upgrade/check.sh

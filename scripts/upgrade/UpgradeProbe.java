@@ -43,6 +43,8 @@ public class UpgradeProbe extends Instrumentation {
                 Thread.sleep(250);
             }
             String script=new String(getContext().getAssets().open(phase+".js").readAllBytes(),"UTF-8");
+            String clip=android.util.Base64.encodeToString(getContext().getAssets().open("probe.webm").readAllBytes(),android.util.Base64.NO_WRAP);
+            js(activity,"window.testClip='"+clip+"';true");
             js(activity,"window.probeResult='pending';(async()=>{"+script+"})().then(()=>window.probeResult='PASS').catch(e=>window.probeResult=String(e));true");
             String status="";
             for(int t=0;t<160;t++){

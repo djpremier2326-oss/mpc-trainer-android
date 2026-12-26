@@ -7,3 +7,10 @@ body[data-view=wishes] .toolbar,body[data-view=wishes] .app-heading{display:none
 .wishes-heading-actions{align-self:flex-end}.wish-image{position:relative}.wish-play{position:absolute;z-index:1;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:58px;height:58px;border-radius:50%;background:#000a;color:#fff;font-size:27px;pointer-events:none}.wish-detail-video{display:block;width:100%;max-height:60dvh;background:#000;border-radius:12px}#wish-draft-video{display:block;width:100%;max-height:220px;margin-top:12px;border-radius:8px}#wish-draft-video[hidden]{display:none}
 
 #wish-draft-image[hidden]{display:none}
+.wishes-page .wishes-heading-actions{display:flex;flex-wrap:wrap;gap:6px;max-width:100%}
+.wishes-page [data-recheck-wishes]{font-size:12px;padding:6px 9px}
+#wish-detail [hidden]{display:none!important}
+#wish-detail-content>.btn{margin:5px 0;min-height:42px;width:100%}
+body[data-view=wishes][data-design=ice] #view .wishes-heading{height:auto!important;min-height:44px}
+body[data-view=wishes][data-design=ice] #view .wishes-heading-actions{flex-wrap:wrap;gap:6px;max-width:100%}
+body[data-view=wishes] #view .wishes-heading-actions .btn{padding-inline:7px!important;min-width:0!important}

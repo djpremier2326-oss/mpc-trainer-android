@@ -35,3 +35,40 @@ test('Only a matching favorite ID is repaired and unrelated private database con
  state.prefs.wishDatabase='dayplan-wishes-restored-current';const repaired=await wishPhoto('get','old-file');const db=await wishPhotoDb();let copied;try{copied=await wishDatabaseOperation(db,'get','old-file')}finally{db.close()}
  const missing=await wishPhoto('get','not-a-favorite');return{repaired,copied,unrelated:missing===undefined,metadata:(state.wishes||[]).length};
  }),{repaired:'BYTES',copied:'BYTES',unrelated:true,metadata:0})}finally{await context.close()}});
+
+test('A slow favorite completes beyond five seconds while later cards keep loading',async()=>{
+ const {page,context,errors}=await open();
+ try{
+  await page.evaluate(()=>{
+   const image=document.createElement('canvas').toDataURL();
+   state.wishes=Array.from({length:6},(_,i)=>({id:'slow-'+i,title:'',why:'',done:false}));
+   wishPhoto=async(_,id)=>{if(id!=='slow-5')await new Promise(r=>setTimeout(r,6400));return image};
+   navigate(selected,'wishes');
+  });
+  await page.waitForFunction(()=>document.querySelector('[data-wish-image="slow-5"]').naturalWidth>0,null,{timeout:5000});
+  await page.waitForFunction(()=>[...document.querySelectorAll('[data-wish-image]')].every(i=>i.naturalWidth>0),null,{timeout:12000});
+  assert.equal(await page.locator('.wish-media-status').count(),0);
+  assert.deepEqual(errors,[]);
+ }finally{await context.close()}
+});
+test('Unreadable active image uses another private copy and keeps original bytes',async()=>{
+ const {page,context}=await open();
+ try{
+  await page.evaluate(async()=>{
+   const image=document.createElement('canvas').toDataURL();
+   await wishPhoto('put','bad',image);
+   state.prefs.wishDatabase='dayplan-wishes-restored-new';
+   await wishPhoto('put','bad',new Blob(['broken'],{type:'image/png'}));
+   state.wishes=[{id:'bad',title:'',why:'',done:false}];persist();navigate(selected,'wishes');
+  });
+  await page.waitForFunction(()=>document.querySelector('[data-wish-image="bad"]').naturalWidth>0);
+  await page.click('[data-recheck-wishes]');
+  await page.waitForFunction(()=>document.querySelector('#wish-check-result').textContent.includes('Открылось 1 из 1'));
+  await page.reload();
+  assert.equal(await page.evaluate(async()=>{
+   const db=await wishPhotoDb();
+   try{return (await wishDatabaseOperation(db,'get','bad')).text()}finally{db.close()}
+  }),'broken');
+  assert.equal(await page.evaluate(async()=>String(await wishPhoto('get','bad')).startsWith('data:image/')),true);
+ }finally{await context.close()}
+});

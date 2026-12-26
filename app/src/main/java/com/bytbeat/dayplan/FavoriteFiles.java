@@ -48,19 +48,24 @@ final class FavoriteFiles {
             if(!temp.renameTo(target))throw new IOException();
         }finally{temp.delete();src.delete();}
     }
-    String recover(String token,String id)throws Exception{
+    private final Map<String,Set<String>> archiveIds=new HashMap<>();
+    String recover(String token,String id,int cursor)throws Exception{
         File output=path(scratch,token),original=path(originals,id);
-        if(original.isFile()){
+        if(cursor==0&&original.isFile()){
             try(InputStream in=new FileInputStream(original)){
                 try(OutputStream out=new FileOutputStream(output)){vault.crypto.open(in,out,null);}
                 try(RandomAccessFile f=new RandomAccessFile(output,"r")){
                     String mime=f.readUTF();
-                    return descriptor(output,mime,f.getFilePointer());
+                    return descriptor(output,mime,f.getFilePointer(),1);
                 }
             }catch(Exception damaged){output.delete();}
         }
         // Older versions kept originals only in complete vault archives.
-        for(File snapshot:vault.snapshots()){
+        File[] archives=vault.snapshots();
+        for(int index=Math.max(0,cursor-1);index<archives.length;index++){
+            File snapshot=archives[index];
+            Set<String> known=archiveIds.get(snapshot.getName());
+            if(known!=null&&!known.contains(id))continue;
             File zip=File.createTempFile("recover-", ".zip",scratch);
             try{
                 try(InputStream in=new FileInputStream(snapshot);OutputStream out=new FileOutputStream(zip)){
@@ -69,6 +74,10 @@ final class FavoriteFiles {
                 try(ZipFile archive=new ZipFile(zip);InputStream in=archive.getInputStream(archive.getEntry("manifest.json"))){
                     ByteArrayOutputStream text=new ByteArrayOutputStream();DataVault.copy(in,text);
                     JSONArray rows=new JSONObject(text.toString("UTF-8")).getJSONArray("wishes");
+                    Set<String> ids=new HashSet<>();
+                    for(int i=0;i<rows.length();i++)ids.add(rows.getJSONObject(i).getString("id"));
+                    if(archiveIds.size()>24)archiveIds.clear();
+                    archiveIds.put(snapshot.getName(),ids);
                     for(int i=0;i<rows.length();i++){
                         JSONObject row=rows.getJSONObject(i);
                         if(!id.equals(row.getString("id")))continue;
@@ -87,17 +96,17 @@ final class FavoriteFiles {
                                 mime=uri.substring(5,split);out.write(Base64.decode(uri.substring(split+8),Base64.DEFAULT));
                             }
                         }
-                        return descriptor(output,mime,0);
+                        return descriptor(output,mime,0,index+2);
                     }
                 }
             }catch(Exception unreadable){output.delete();}finally{zip.delete();}
         }
         return "";
     }
-    private String descriptor(File file,String mime,long start)throws Exception{
+    private String descriptor(File file,String mime,long start,int next)throws Exception{
         long size=file.length()-start;
         if(size<1||size>100000000||!mime.matches("(image|video)/[a-zA-Z0-9.+-]{1,60}"))throw new IOException();
-        return new JSONObject().put("mime",mime).put("start",start).put("size",size).toString();
+        return new JSONObject().put("mime",mime).put("start",start).put("size",size).put("next",next).toString();
     }
     String read(String token,int offset,int size){
         try(RandomAccessFile f=new RandomAccessFile(path(scratch,token),"r")){
