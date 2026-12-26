@@ -944,7 +944,7 @@ test('Planner 197 hour tap, midnight and independent calendars survive restart',
   await page.tap('#calendar-schedule-open');await page.evaluate(()=>document.querySelector('#calendar-schedule-dialog form').requestSubmit());
   assert.equal(await page.evaluate(()=>!!state.prefs.calendarSchedule),true);
   await page.reload();await page.evaluate(()=>navigate(selected,'calendar'));
-  await page.tap('#calendar-switch');await page.getByText('Основной',{exact:true}).tap();
+  await page.tap('#calendar-switch');await page.locator('#calendar-list').getByText('Основной',{exact:true}).tap();
   assert.deepEqual(await page.evaluate(()=>[occupied(selected),!!state.prefs.calendarSchedule,state.prefs.calendarDayNotes[selected].text,slots().filter(r=>r.text).map(violetTaskEnd)]),[2,false,'Личное',['16:00','24:00']]);
   assert.deepEqual(errors,[]);
  }finally{await context.close()}
