@@ -9,11 +9,11 @@ body[data-design=ice][data-theme=ice][data-variant][data-color-theme] #view .cal
 
 /* A two-tone ring remains visible over both custom fills and shift colors. */
 body #view#view .calendar-month .cal-cell.today:not(.outside)[data-date]{
- outline:3px solid #e32842!important;outline-offset:-3px!important;
+ outline:3px solid #000!important;outline-offset:-3px!important;
  box-shadow:inset 0 0 0 4px #fff!important
 }
 body #view#view .calendar-month .cal-cell.today:not(.outside)[data-date] .calendar-cell-top .calendar-date-number{
  display:inline-flex!important;align-items:center;justify-content:center;min-width:20px;height:19px;
- color:#fff!important;background:#bb1031!important;border-radius:12px!important;font-weight:800!important;
+ color:#fff!important;background:#000!important;border-radius:12px!important;font-weight:800!important;
  box-shadow:0 0 0 1px #fff!important;line-height:18px!important
 }

@@ -1017,14 +1017,15 @@ test('Planner 199 Wade standards, holds, side counts, progress and reload',async
 test('Planner 199 today stays marked when another day is chosen in all themes',async()=>{
  const {page,context,errors}=await open();
  try{
-  for(const color of ['silver','plum','aurora','indigo','violet']){
-   const marker=await page.evaluate(color=>{
-    state.prefs.colorTheme=color;applyTheme();state.iceMarks.days[iso()]='black';navigate(iso(),'calendar');
+  for(const fill of ['none','black'])for(const color of ['silver','plum','aurora','indigo','violet']){
+   const marker=await page.evaluate(({color,fill})=>{
+    state.prefs.colorTheme=color;applyTheme();state.iceMarks.days[iso()]=fill;navigate(iso(),'calendar');
     const before=document.querySelector('.cal-cell[aria-current=date]');
     tapCalendarDate(addDays(iso(),1),performance.now());
-    return [getComputedStyle(before).outlineWidth,getComputedStyle(before.querySelector('.calendar-date-number')).backgroundColor,before.classList.contains('chosen')];
-   },color);
-   assert.deepEqual(marker,['3px','rgb(187, 16, 49)',false]);
+    const badge=getComputedStyle(before.querySelector('.calendar-date-number'));
+    return [getComputedStyle(before).outlineWidth,getComputedStyle(before).outlineColor,badge.backgroundColor,badge.color,before.classList.contains('chosen')];
+   },{color,fill});
+   assert.deepEqual(marker,['3px','rgb(0, 0, 0)','rgb(0, 0, 0)','rgb(255, 255, 255)',false]);
   }
   assert.deepEqual(errors,[]);
  }finally{await context.close()}
