@@ -7,16 +7,26 @@ script=r"""
 // Standalone photo/video folders inside Notes, leaving existing notes untouched.
 let mediaFolderActive=null,mediaObjectURLs=[],mediaDBPromise=null;
 function mediaFolderList(){return Array.isArray(state.mediaFolders)?state.mediaFolders:state.mediaFolders=[]}
+let openedMediaName;
 function mediaDB(){
+ const name=state.prefs?.mediaDatabase||'dayplan-note-media';
+ if(openedMediaName!==name){
+  mediaDBPromise?.then(db=>db.close(),()=>{});
+  openedMediaName=name;mediaDBPromise=null;
+ }
  if(!mediaDBPromise)mediaDBPromise=new Promise((resolve,reject)=>{
   if(!window.indexedDB){reject(Error('Хранилище файлов недоступно'));return}
-  const request=indexedDB.open('dayplan-note-media',1);
+  const request=indexedDB.open(name,1);
   request.onupgradeneeded=()=>{
    const db=request.result,store=db.createObjectStore('media',{keyPath:'id'});
    store.createIndex('folder','folder',{unique:false});
   };
-  request.onsuccess=()=>resolve(request.result);
-  request.onerror=()=>reject(request.error||Error('Не удалось открыть хранилище'));
+  request.onsuccess=()=>{
+   const db=request.result;
+   db.onclose=db.onversionchange=()=>{db.close();if(openedMediaName===name)mediaDBPromise=null};
+   resolve(db);
+  };
+  request.onerror=()=>{if(openedMediaName===name)mediaDBPromise=null;reject(request.error||Error('Не удалось открыть хранилище'))};
  });
  return mediaDBPromise;
 }

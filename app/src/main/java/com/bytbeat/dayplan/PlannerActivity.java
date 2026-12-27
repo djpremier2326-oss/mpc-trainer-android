@@ -30,6 +30,7 @@ public class PlannerActivity extends Activity {
     private static volatile String runtimePlace;
     private DataVault vault;
     private FavoriteFiles favorites;
+    private AlbumRecovery albums;
     private final java.util.concurrent.ExecutorService favoriteQueue=java.util.concurrent.Executors.newSingleThreadExecutor();
     private PhotoExportSession photoExport;
     private static final int PHOTO_EXPORT=107;
@@ -66,6 +67,7 @@ public class PlannerActivity extends Activity {
         super.onCreate(saved);
         vault=new DataVault(getApplicationContext());
         favorites=new FavoriteFiles(getApplicationContext(),vault);
+        albums=new AlbumRecovery(getApplicationContext(),vault);
         photoExport=new PhotoExportSession(getCacheDir());
         // Keep the OS launch surface neutral until the first complete planner frame.
         // Never persist a light/different appearance as the next system splash.
@@ -317,6 +319,18 @@ public class PlannerActivity extends Activity {
             }catch(Exception e){return "";}
         }
 
+        @JavascriptInterface public void albumOpen(String token,int index){
+            favoriteQueue.execute(()->{
+                String data;
+                try{data=albums.open(token,index);}catch(Exception e){data="{}";}
+                String script="window.albumReady&&window.albumReady("+JSONObject.quote(token)+","+JSONObject.quote(data)+")";
+                runOnUiThread(()->{if(web!=null)web.evaluateJavascript(script,null);});
+            });
+        }
+        @JavascriptInterface public String albumRead(String token,String name,long offset,int length){
+            return albums.read(token,name,offset,length);
+        }
+        @JavascriptInterface public void albumClose(String token){favoriteQueue.execute(()->albums.close(token));}
         @JavascriptInterface public boolean favoriteAppend(String token,int offset,String data){return favorites.append(token,offset,data);}
         @JavascriptInterface public String favoriteRead(String token,int offset,int size){return favorites.read(token,offset,size);}
         @JavascriptInterface public void favoriteClear(String token){favorites.clear(token);}
@@ -453,5 +467,5 @@ public class PlannerActivity extends Activity {
         catch(VaultCrypto.PasswordRequired e){runOnUiThread(()->{android.widget.EditText field=new android.widget.EditText(PlannerActivity.this);field.setInputType(129);field.setHint("Пароль этой копии");AlertDialog dialog=new AlertDialog.Builder(PlannerActivity.this).setTitle("Расшифровать копию").setView(field).setPositiveButton("Открыть",(d,w)->{char[] entered=field.getText().toString().toCharArray();field.setText("");new Thread(()->{try{stageVault(source,entered);}catch(Exception error){runOnUiThread(()->message("Копия не открыта: неверный пароль или повреждённый файл"));}}).start();}).setNegativeButton("Отмена",null).create();dialog.show();dialog.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);});}
     }
     @Override public void onBackPressed(){if(web==null||!pageReady){moveTaskToBack(true);return;}web.evaluateJavascript("(function(){const d=document.activeElement?.closest('dialog[open]')||Array.from(document.querySelectorAll('dialog[open]')).pop();if(d){if(d.dispatchEvent(new Event('cancel',{cancelable:true})))d.close();return true;}if(window.handlePlannerBack&&window.handlePlannerBack())return true;return false;})()",closed->{if(!"true".equals(closed))moveTaskToBack(true);});}
-    @Override protected void onDestroy(){favoriteQueue.shutdown();if(photoExport!=null)photoExport.clear();if(photoCallback!=null){photoCallback.onReceiveValue(null);photoCallback=null;}if(web!=null){web.removeJavascriptInterface("AndroidFiles");web.destroy();web=null;}workoutQueue.shutdown();super.onDestroy();}
+    @Override protected void onDestroy(){favoriteQueue.execute(()->{if(albums!=null)albums.close(null);});favoriteQueue.shutdown();if(photoExport!=null)photoExport.clear();if(photoCallback!=null){photoCallback.onReceiveValue(null);photoCallback=null;}if(web!=null){web.removeJavascriptInterface("AndroidFiles");web.destroy();web=null;}workoutQueue.shutdown();super.onDestroy();}
 }

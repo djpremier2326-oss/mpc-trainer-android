@@ -28,6 +28,7 @@ async function writeEntry(name,blob){
 function assertCurrentSnapshot(){if(native.vaultCompareSaveState&&native.vaultStates){const latest=JSON.parse(native.vaultStates())[0]||null;if(latest!==(window.__plannerPersistedBase||null))throw Error('Открыта устаревшая копия экрана. Новые данные и прежние резервные копии сохранены')}}
 async function checkpoint(force=false,allowReduction=false){
  if(force&&!flushNote())throw Error('Не удалось сохранить заметку');
+ if(!force&&document.getElementById('album-search')?.open){dirty();return false}
  if(!force&&pendingNote){dirty();return false}
  if(window.__vaultStorageRecovered)throw Error('Записи восстановлены из защиты. Сначала восстанови полную копию с фото и видео: автокопирование приостановлено, чтобы не заменить прежние файлы');
  if(!force&&lastCompleted===revision)return true;
@@ -43,8 +44,8 @@ async function checkpoint(force=false,allowReduction=false){
   // from an earlier private database. Orphaned files are not active favorites.
   const wishes=[];for(const wish of saved.wishes||[]){const value=await wishPhoto('get',wish.id);if(value===undefined)throw Error('Не найден файл избранного. Неполная копия не заменит прежнюю');wishes.push({key:wish.id,value})}
   if(started!==revision)throw Error('Записи изменились во время чтения. Повторю копирование');
-  const last=JSON.parse(native.vaultStatus());const reduction=(last.mediaCount>0&&media.length===0)||(last.notesCount>0&&!(saved.notes||[]).length);
-  if(reduction&&(!allowReduction||!confirm('В новой копии исчезли все фото/видео или все заметки. Если это не намеренное удаление, нажми «Отмена» и восстанови прежнюю копию. Подтверждаешь сохранение пустого раздела?')))throw Error('Резкое исчезновение данных: прежние копии защищены от перезаписи. Восстанови копию либо явно подтверди намеренное удаление через «Сохранить зашифрованную копию сейчас»');
+  const last=JSON.parse(native.vaultStatus());const reduction=(last.mediaCount>media.length)||(last.notesCount>0&&!(saved.notes||[]).length);
+  if(reduction&&(!allowReduction||!confirm('В новой копии стало меньше фото/видео или исчезли все заметки. Если это не намеренное удаление, нажми «Отмена» и восстанови прежнюю копию. Подтверждаешь сохранение пустого раздела?')))throw Error('Резкое исчезновение данных: прежние копии защищены от перезаписи. Восстанови копию либо явно подтверди намеренное удаление через «Сохранить зашифрованную копию сейчас»');
   for(const wish of saved.wishes||[])if(!wishes.some(r=>r.key===wish.id))throw Error('Не найден файл избранного. Неполная копия не заменит прежнюю');
   if(!native.vaultBegin())throw Error('Не удалось начать копирование');
   const manifest={format:'black-deeds-vault-1',createdAt:new Date().toISOString(),state:saved,media:[],wishes:[]};let blobId=0;

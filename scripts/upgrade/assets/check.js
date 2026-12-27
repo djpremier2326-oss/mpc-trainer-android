@@ -2,28 +2,32 @@ if(state.notes[0]?.text!=='Запись до обновления'||slots('2026-
 if(state.prefs.calendarDayNotes['2026-10-11'].text!=='Работа'||state.workout.exercises.pull.stage!==2)throw Error('Progress missing');
 if(!state.mediaFolders[0].hidden||await (await mediaQuery('probe'))[0].blob.text()!=='original')throw Error('Album missing');
 if(await (await wishPhoto('get','check-video')).text()!=='original video bytes')throw Error('Favorite missing');
-if(typeof checkWishFiles!=='function'){
- // Create real, decodable media in the previous signed app.
- const canvas=document.createElement('canvas');canvas.width=96;canvas.height=64;
- canvas.getContext('2d').fillRect(0,0,50,50);
- const image=canvas.toDataURL('image/jpeg');
- const clip=new Blob([Uint8Array.from(atob(window.testClip),x=>x.charCodeAt(0))],{type:'video/webm'});
- await wishPhoto('put','real-video',clip);
- await wishPhoto('put','real-photo',image);
- state.wishes.push({id:'real-video',kind:'video',title:'',why:'',done:false,duration:1},
-                   {id:'real-photo',title:'',why:'',done:false});
+const canvas=document.createElement('canvas');canvas.width=96;canvas.height=64;
+canvas.getContext('2d').fillRect(0,0,50,50);
+const jpeg=canvas.toDataURL('image/jpeg');
+if(!window.AndroidFiles.albumOpen){
+ state.mediaFolders.push({id:'album',name:'Альбом'});
+ const video=new Blob([Uint8Array.from(atob(window.testClip),x=>x.charCodeAt(0))],{type:'video/webm'});
+ for(const [id,blob] of [['image',await (await fetch(jpeg)).blob()],['video',video]]){
+  await mediaPut({id,folder:'album',name:id,type:blob.type,blob,created:Date.now()});
+ }
  if(!persist())throw Error('Seed failed');
  await vaultCheckpoint(true);
- // Damage only these disposable test records. Leave the protected copies intact.
- await wishLocalPhoto('delete','real-video');
- await wishLocalPhoto('put','real-photo',new Blob(['invalid'],{type:'image/jpeg'}));
- AndroidFiles.favoriteRemove('real-photo');
+ // Simulate an empty visible album ONLY on the disposable emulator.
+ await mediaRemove('image');await mediaRemove('video');
+ state.notes[0].text='Запись до обновления';state.notes[0].title='Свежее название';
+ if(!persist())throw Error('Note edit failed');
 }else{
- const video=await wishPhoto('get','real-video');
- if(!video||window.testClip!==(await wishAsDataUrl(video)).split(',')[1])throw Error('Video recovery failed');
- const item=state.wishes.find(r=>r.id==='real-photo');
- const invalid=await wishPhoto('get',item.id);
- const good=await findPlayableFavorite(item,invalid,()=>true);
- if(!good||!await playableFavorite(item,await wishPhoto('get',item.id)))throw Error('Image recovery failed');
- if(!await playableFavorite({kind:'video'},video))throw Error('Video decode failed');
+ const until=async fn=>{for(let i=0;i<200;i++){if(fn())return;await new Promise(r=>setTimeout(r,80))}throw Error(document.querySelector('#album-search')?.innerText||'No recovery UI')};
+ if((await mediaQuery('album')).length)throw Error('Expected empty album');
+ navigate(selected,'photos');$('album-find').click();
+ await until(()=>$('album-restore')&&!$('album-restore').hidden);
+ if((await mediaQuery('album')).length||$('album-search').innerText.includes('Скрытая'))throw Error('Scan changed data or revealed a private folder');
+ $('album-restore').click();
+ await until(()=>$('album-search').innerText.includes('Возвращено: 2'));
+ $('album-search').close();
+ const rows=await mediaQuery('album');
+ if(rows.length!==2||await wishAsDataUrl(rows.find(r=>r.id==='image').blob)!==jpeg)throw Error('JPEG mismatch');
+ if((await wishAsDataUrl(rows.find(r=>r.id==='video').blob)).split(',')[1]!==window.testClip)throw Error('Video mismatch');
+ if(state.notes[0].title!=='Свежее название'||(await mediaQuery('probe')).length!==1)throw Error('Unexpected rollback');
 }

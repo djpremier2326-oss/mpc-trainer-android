@@ -1030,3 +1030,34 @@ test('Planner 199 today stays marked when another day is chosen in all themes',a
   assert.deepEqual(errors,[]);
  }finally{await context.close()}
 });
+
+test('Planner 202 empty albums find previous storage without replacing existing IDs or revealing hidden files',async()=>{
+ const {page,context,errors}=await open();
+ try{
+  await page.evaluate(async()=>{
+   state.mediaFolders=[{id:'one',name:'Поездка'},{id:'private',hidden:true,name:'Тайная'}];
+   const photo=await (await fetch(document.createElement('canvas').toDataURL())).blob();
+   for(const [id,folder] of [['visible','one'],['existing','one'],['secret','private'],['unrelated','gone']]){
+    await mediaPut({id,folder,name:id+'.png',type:photo.type,blob:photo,created:9});
+   }
+   state.prefs.mediaDatabase='dayplan-media-restored-empty';
+   persist();navigate(selected,'photos');
+  });
+  await page.waitForFunction(()=>document.querySelector('.notes-album-count')?.textContent==='0');
+  await page.tap('#album-find');await page.waitForSelector('#album-restore:visible');
+  assert.equal(await page.locator('#album-search label').count(),1);
+  assert.match(await page.innerText('#album-search'),/Поездка · 2/);
+  assert.equal(await page.evaluate(async()=>(await mediaQuery()).length),0);
+  await page.evaluate(()=>mediaPut({id:'existing',folder:'one',name:'keep.png',type:'image/png',blob:new Blob(['keep']),created:10}));
+  await page.tap('#album-restore');
+  await page.waitForFunction(()=>document.querySelector('#album-search [role=status]').textContent.includes('Возвращено: 1'));
+  await page.tap('#album-search [aria-label=Закрыть]');
+  await page.reload();await page.evaluate(()=>navigate(selected,'photos'));
+  assert.deepEqual(await page.evaluate(async()=>{const rows=await mediaQuery();return [rows.length,await rows.find(r=>r.id==='existing').blob.text(),rows.find(r=>r.id==='visible').name]}),[2,'keep','visible.png']);
+  await tapHiddenAlbum(page);await page.tap('#album-find');
+  await page.waitForSelector('#album-restore:visible');assert.match(await page.innerText('#album-search'),/Тайная · 1/);
+  await page.tap('#album-restore');await page.waitForFunction(()=>document.querySelector('#album-search [role=status]').textContent.includes('Возвращено: 1'));
+  assert.equal(await page.evaluate(async()=>(await mediaQuery()).length),3);
+  assert.deepEqual(errors,[]);
+ }finally{await context.close()}
+});
