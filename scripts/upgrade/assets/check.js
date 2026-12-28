@@ -6,7 +6,7 @@ const canvas=document.createElement('canvas');canvas.width=96;canvas.height=64;
 canvas.getContext('2d').fillRect(0,0,50,50);
 const jpeg=canvas.toDataURL('image/jpeg');
 navigate(selected,'day');
-if(window.probeVersion===207){
+if(window.probeVersion===208){
  state.mediaFolders.push({id:'album',name:'Альбом'});
  const video=new Blob([Uint8Array.from(atob(window.testClip),x=>x.charCodeAt(0))],{type:'video/webm'});
  for(const [id,blob] of [['image',await (await fetch(jpeg)).blob()],['video',video]]){
@@ -45,4 +45,17 @@ if(window.agendaPaint){
   document.querySelector('[data-theme-variant="'+id+'"]').click();
   if((state.prefs.colorTheme||state.prefs.variant)!==id||slots()[13].color!=='green')throw Error('Theme lost task color');
  }
+}
+if(window.probeVersion===209){
+ navigate(selected,'calendar');
+ const click=s=>document.querySelector(s).click();
+ const submit=name=>{$('cal-name').value=name;click('#calendar-list [type=submit]')};
+ click('#calendar-switch');click('#cal-create');submit('Рабочий');
+ const key=state.calendarId;
+ if(!key||key==='main'||occupied(selected))throw Error('Calendar isolation');
+ click('#calendar-switch');click('#calendar-list .cal-option:not([data-id=main]) .cal-edit');submit('Смены');
+ if(state.calendarId!==key||state.calendarName!=='Смены')throw Error('Calendar rename');
+ click('#calendar-switch');click('.cal-remove');click('.cal-danger');
+ if(state.calendarId!=='main'||state.otherCalendars.length||slots('2026-10-11')[13].text!=='Проверка')throw Error('Calendar delete');
+ navigate(selected,'day');
 }

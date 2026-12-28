@@ -110,7 +110,50 @@ body[data-view=wishes] .wish-card .wish-image img{display:block;flex:none;width:
 .preview-line .preview-time{flex:0 0 72px;min-width:72px;white-space:nowrap;font-variant-numeric:tabular-nums}
 body.calendar-view #calendar-top-tools #calendar-switch{margin-right:auto;min-width:0;flex:0 1 auto;max-width:45%;gap:3px}
 #calendar-switch span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#calendar-list .choices,#calendar-list form{display:grid;gap:8px;margin-top:16px}
-#calendar-list .choices{max-height:40vh;overflow:auto}
-#calendar-list .btn{overflow-wrap:anywhere;white-space:normal;height:auto;min-height:44px}
 #calendar-list input{display:block;width:100%;margin-top:6px}
+
+/* Calendar toolbar and manager share the active theme's surfaces. */
+body.calendar-view #calendar-top-tools{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px!important;padding:4px 10px!important}
+body.calendar-view #calendar-top-tools :is(#calendar-switch,#calendar-schedule-open,#calendar-today){
+ width:100%!important;max-width:none!important;margin:0!important;min-width:0!important;
+ height:44px!important;min-height:44px!important;gap:4px!important;padding:0 6px!important;
+ border-radius:13px!important;font-size:clamp(12px,3.35vw,15px)!important;font-weight:650!important;white-space:nowrap
+}
+#calendar-top-tools #calendar-switch svg{flex:none;width:15px;height:15px;color:inherit}
+#calendar-list,#calendar-schedule-dialog{
+ width:min(420px,calc(100% - 24px));max-height:88dvh;overflow:auto;box-sizing:border-box;
+ padding:18px!important;border-radius:22px!important;background:var(--surface)!important;color:var(--text)!important;
+ border:1px solid var(--border)!important;box-shadow:0 16px 55px #0003!important
+}
+#calendar-list::backdrop,#calendar-schedule-dialog::backdrop{background:#10101c70}
+#calendar-list header,#calendar-schedule-dialog .dialog-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 14px}
+#calendar-list h2,#calendar-schedule-dialog h2{color:inherit!important;font-size:19px!important;line-height:1.25;font-weight:750;margin:0;outline:none}
+#calendar-list button,#calendar-schedule-dialog button{
+ display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;min-height:44px;
+ font:inherit;font-size:14px;font-weight:650;background:transparent!important;color:inherit!important;
+ border:0!important;box-shadow:none!important;border-radius:13px!important;padding:0 8px;cursor:pointer
+}
+#calendar-list svg{width:20px;height:20px;flex:none}
+#calendar-list header button,#calendar-schedule-dialog #calendar-schedule-close{width:40px;height:40px;min-height:40px;flex:none;background:#80808016!important}
+#calendar-list .cal-options{max-height:45dvh;overflow:auto;display:grid;gap:8px;margin-bottom:16px}
+#calendar-list .cal-option{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) 44px 44px;min-height:54px;border:1px solid var(--border);border-radius:15px;padding:3px}
+#calendar-list .cal-option:has([aria-pressed=true]){background:color-mix(in srgb,var(--accent) 12%,var(--surface));border-color:var(--accent)}
+#calendar-list .cal-select{justify-content:flex-start;padding:7px 4px 7px 7px;gap:9px;text-align:left;white-space:normal;overflow-wrap:anywhere}
+#calendar-list .cal-select i{width:19px;height:19px;border-radius:50%;border:1px solid var(--muted);flex:none;display:grid;place-items:center}
+#calendar-list [aria-pressed=true] i{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+#calendar-list i svg{width:15px;height:15px;stroke-width:3}
+#calendar-list .cal-remove,#calendar-list [role=alert],#calendar-schedule-dialog #calendar-schedule-remove{color:#ac3048!important}
+#calendar-list footer{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+#calendar-list footer button:first-child{background:#80808018!important}
+#calendar-list button.cal-primary,#calendar-schedule-dialog .calendar-save{width:100%;min-height:46px;background:var(--accent)!important;color:var(--on-accent)!important}
+#calendar-list .cal-danger{background:#af2942!important;color:#fff!important}
+#calendar-list p{font-size:14px;line-height:1.5;overflow-wrap:anywhere;margin:10px 0}
+#calendar-list label{font-size:13px;font-weight:600}
+#calendar-list #cal-name,#calendar-schedule-dialog :is(input,select):not([type=color]){box-sizing:border-box;min-width:0;width:100%;height:46px;border:1px solid var(--border)!important;border-radius:12px!important;background:var(--surface)!important;color:var(--text)!important;padding:0 10px;font:inherit;font-size:16px}
+#calendar-list button:active,#calendar-top-tools button:active{opacity:.65}
+#calendar-schedule-dialog [hidden],#calendar-list [hidden]{display:none!important}
+#calendar-schedule-form .field,#calendar-schedule-form .dialog-note,#calendar-schedule-form .dialog-head{margin:0!important}
+#calendar-schedule-form .field{min-width:0}
+#calendar-schedule-form .dialog-note{font-size:13px;line-height:1.4}
+#calendar-schedule-dialog #calendar-schedule-close{font-size:21px}
+#calendar-list footer button{min-height:46px}

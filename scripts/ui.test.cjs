@@ -939,7 +939,7 @@ test('Planner 197 hour tap, midnight and independent calendars survive restart',
    await page.waitForSelector('#violet-task-editor',{state:'hidden'});
   }
   await page.evaluate(()=>{state.prefs.calendarDayNotes={[selected]:{text:'Личное',icons:[]}};navigate(selected,'calendar')});
-  await page.tap('#calendar-switch');await page.fill('#calendar-list input','Рабочий');await page.tap('#calendar-list form button');
+  await page.tap('#calendar-switch');await page.tap('#cal-create');await page.fill('#calendar-list input','Рабочий');await page.tap('#calendar-list [type=submit]');
   assert.deepEqual(await page.evaluate(()=>[state.calendarName,occupied(selected),!!state.prefs.calendarDayNotes]),['Рабочий',0,false]);
   await page.tap('#calendar-schedule-open');await page.evaluate(()=>document.querySelector('#calendar-schedule-dialog form').requestSubmit());
   assert.equal(await page.evaluate(()=>!!state.prefs.calendarSchedule),true);
@@ -1255,6 +1255,68 @@ test('Planner 208 Android status bar follows actual date header including icon c
     return [first,check()];
    },id);
    for(const [actual,expected] of checks)assert.deepEqual(actual,expected,id);
+  }
+  assert.deepEqual(errors,[]);
+ }finally{await context.close()}
+});
+
+test('Planner 209 calendar management, schedules, rollback and isolation',async()=>{
+ const {page,context,errors}=await open();
+ try{
+  const tap=s=>page.tap(s),list=()=>tap('#calendar-switch');
+  const submit=async name=>{await page.fill('#cal-name',name);await tap('#calendar-list [type=submit]')};
+  const go=()=>page.evaluate(()=>navigate(iso(),'calendar'));
+  const current=()=>page.evaluate(()=>state.calendarName||'Основной');
+  await go();await page.evaluate(()=>{state.prefs.calendarDayNotes={[selected]:{text:'Дом',icons:[]}};persist()});
+  await list();assert.equal(await page.locator('.cal-remove').count(),0);
+  await tap('#cal-create');await submit('   ');await page.waitForSelector('#calendar-list [role=alert]');
+  await submit('основной');assert.match(await page.innerText('#calendar-list [role=alert]'),/уже есть/);
+  await submit('Рабочий');assert.equal(await current(),'Рабочий');
+  const work=await page.evaluate(()=>state.calendarId);
+  assert.equal(await page.evaluate(()=>occupied(selected)),0);
+  await tap('#calendar-schedule-open');await tap('#calendar-schedule-close');
+  await tap('#calendar-schedule-open');await tap('#calendar-schedule-form .calendar-save');
+  assert.ok(await page.evaluate(()=>!!state.prefs.calendarSchedule));
+  await page.evaluate(()=>{ensureHourlyDay()[7].text='Офис';persist()});
+  await list();await tap('[data-id="'+work+'"] .cal-edit');await submit('Смены');
+  assert.equal(await current(),'Смены');
+  await page.reload();await go();assert.equal(await current(),'Смены');
+  assert.equal(await page.evaluate(()=>slots()[7].text),'Офис');
+  await list();await tap('[data-id=main] .cal-edit');await submit('Личный');
+  await list();await tap('[data-id=main] .cal-select');assert.equal(await current(),'Личный');
+  assert.deepEqual(await page.evaluate(()=>[state.prefs.calendarDayNotes[selected].text,!!state.prefs.calendarSchedule]),['Дом',false]);
+  await list();await tap('.cal-remove');await tap('#calendar-list footer button:first-child');
+  await tap('[data-id="'+work+'"] .cal-select');assert.equal(await current(),'Смены');
+  await tap('#calendar-schedule-open');await tap('#calendar-schedule-remove');
+  assert.equal(await page.evaluate(()=>!!state.prefs.calendarSchedule),false);
+  await list();await tap('.cal-remove');
+  await page.evaluate(()=>{window.realPersist=persist;persist=()=>false});
+  await tap('.cal-danger');assert.equal(await current(),'Смены');
+  await page.evaluate(()=>{persist=window.realPersist});await tap('.cal-danger');
+  assert.equal(await current(),'Личный');
+  await list();await tap('#cal-create');await submit('Временный');
+  await list();await tap('[data-id=main] .cal-select');await list();await tap('.cal-remove');await tap('.cal-danger');
+  await page.reload();await go();
+  assert.deepEqual(await page.evaluate(()=>[state.calendarId,state.calendarName,state.otherCalendars.length,state.prefs.calendarDayNotes[selected].text]),['main','Личный',0,'Дом']);
+  await page.evaluate(()=>navigate('2026-03-01','calendar'));await tap('#calendar-today');
+  assert.ok(await page.evaluate(()=>selected===iso()));
+  assert.deepEqual(errors,[]);
+ }finally{await context.close()}
+});
+test('Planner 209 equal calendar buttons and long names across themes',async()=>{
+ const {page,context,errors}=await open();
+ try{
+  await page.setViewportSize({width:320,height:680});
+  await page.evaluate(()=>{state.calendarName='Очень длинное название рабочего графика';navigate(iso(),'calendar')});
+  for(const id of ['violet','ice','graphite','rhythm','plum','silver','indigo','aurora']){
+   const fits=await page.evaluate(id=>{
+    renderThemePicker();document.querySelector('[data-theme-variant="'+id+'"]').click();
+    const rects=[...document.querySelectorAll('#calendar-top-tools button')].map(b=>b.getBoundingClientRect());
+    $('calendar-switch').click();
+    const d=$('calendar-list'),ok=d.scrollWidth<=d.clientWidth&&d.querySelector('.cal-option').scrollWidth<=d.querySelector('.cal-option').clientWidth;
+    d.close();d.remove();
+    return ok&&rects.length===3&&rects.every(r=>Math.abs(r.width-rects[0].width)<1&&r.height===44&&r.right<=320);
+   },id);assert.ok(fits,id);
   }
   assert.deepEqual(errors,[]);
  }finally{await context.close()}
