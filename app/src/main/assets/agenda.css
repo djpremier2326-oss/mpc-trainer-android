@@ -6,8 +6,8 @@
 .agenda-tools button{display:flex;align-items:center;justify-content:center;min-width:36px;height:40px;font-size:0}
 .agenda-tools i{display:block;width:17px;height:17px;border-radius:50%}
 .agenda-tools svg{width:20px;height:20px}
-#view #agenda{--paper:var(--u-track,#111113);--line:var(--u-line,#333337);--time:clamp(103px,32vw,145px);background:var(--paper)!important;color:var(--u-ink,#fafafa)!important;flex:1;min-height:0;padding:0 12px 20px!important}
-#agenda .agenda-free,#agenda .violet-event-card{display:grid!important;grid-template-columns:var(--time) 1fr;align-items:center;text-align:left;padding:6px 2px!important;line-height:1.35;font-size:clamp(14px,3.98vw,17px)}
+#view #agenda{--paper:var(--u-track,#111113);--line:var(--u-line,#333337);--time:clamp(103px,32vw,145px);background:var(--paper)!important;color:var(--u-ink,#fafafa)!important;flex:1;min-height:0;padding:0 0 20px!important}
+#agenda .agenda-free,#agenda .violet-event-card{display:grid!important;grid-template-columns:var(--time) 1fr;align-items:center;text-align:left;padding:6px 14px!important;line-height:1.35;font-size:clamp(14px,3.98vw,17px)}
 #agenda-duration button{border:1px solid currentColor;border-radius:10px;font-size:12px;padding:7px 10px}
 #agenda .violet-event-wrap,#agenda .violet-event-card{position:relative!important;inset:auto!important;border-radius:0!important;height:auto!important;min-height:37px!important}
 #agenda .violet-event-wrap{border-bottom:1px solid var(--line)}

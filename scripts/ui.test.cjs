@@ -1392,3 +1392,25 @@ test('Planner 211 Today opens at the current interval on launch, tap and resume'
   assert.deepEqual(errors,[]);
  }finally{await context.close()}
 });
+
+test('Planner 211 painted intervals and empty dividers reach both screen edges',async()=>{
+ const {page,context,errors}=await open();
+ try{
+  for(const width of [320,360,393,480]){
+   await page.setViewportSize({width,height:800});
+   for(const id of ['violet','aurora','indigo','plum','silver','ice','graphite','rhythm']){
+    const valid=await page.evaluate(id=>{
+     renderThemePicker();document.querySelector('[data-theme-variant="'+id+'"]').click();
+     const card=document.querySelector('[data-violet-open="6"]');
+     window.agendaPaint(6,'cyan');
+     return [card,card.parentElement,document.querySelector('.agenda-free')].every(el=>{
+      const r=el.getBoundingClientRect();
+      return r.left===0&&r.right===innerWidth&&el.querySelector('time').getBoundingClientRect().left===14;
+     })&&$('agenda').scrollWidth===$('agenda').clientWidth;
+    },id);
+    assert.ok(valid,id+' '+width);
+   }
+  }
+  assert.deepEqual(errors,[]);
+ }finally{await context.close()}
+});

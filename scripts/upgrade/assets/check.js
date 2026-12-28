@@ -83,5 +83,6 @@ if(window.probeVersion===211){
  const now=new Date(),minute=now.getHours()*60+now.getMinutes();
  const current=[...$('agenda').querySelectorAll('[data-end-minute]')].find(row=>+row.dataset.endMinute>minute);
  const bounds=current.getBoundingClientRect();
+ if(Math.abs(bounds.left)>1||Math.abs(bounds.right-innerWidth)>1)throw Error('Day row has side gaps');
  if(selected!==iso()||bounds.top<$('agenda').getBoundingClientRect().top-1||bounds.bottom>document.querySelector('.tabs').getBoundingClientRect().top+1)throw Error('Current hour not visible');
 }
