@@ -1,12 +1,11 @@
 #agenda-bar,#agenda-bar .agenda-tools,#agenda-duration{display:flex;align-items:center;gap:4px}
-#agenda-bar{padding:5px 10px;background:var(--u-tools,#101014);color:var(--u-tools-ink,#fff)}
+#agenda-bar{padding:2px 10px 0 15px;background:var(--u-tools,#101014);color:var(--u-tools-ink,#fff)}
 #agenda-bar>span{flex:1;font-size:15px;font-weight:650;line-height:1.15}
 #agenda-bar>span:first-letter{text-transform:uppercase}
 #agenda-bar button,#agenda button,#agenda-duration button{border:0;background:none;color:inherit;padding:0;box-shadow:none}
 #agenda-bar button{display:flex;align-items:center;justify-content:center;min-width:36px;height:40px;font-size:0}
 #agenda-bar i{display:block;width:17px;height:17px;border-radius:50%}
 #agenda-bar svg{width:20px;height:20px}
-#agenda-bar #violet-add-task{font-size:27px;border-radius:50%;background:var(--u-accent,#c59af2);color:var(--u-on-accent,#111);height:36px}
 #view #agenda{--paper:var(--u-track,#111113);--line:var(--u-line,#333337);--time:clamp(103px,32vw,145px);background:var(--paper)!important;color:var(--u-ink,#fafafa)!important;flex:1;min-height:0;padding:0 12px 20px!important}
 #agenda .agenda-caption,#agenda .violet-event-card{display:grid!important;grid-template-columns:var(--time) 1fr;align-items:center;text-align:left;padding:9px 2px!important;line-height:1.35;font-size:clamp(14px,3.98vw,17px)}
 #agenda .agenda-caption{position:sticky;top:0;z-index:5;background:var(--paper);grid-template-columns:var(--time) 1fr auto;font-weight:700;font-size:14px;border-bottom:1px solid var(--line);padding:4px 2px!important}
@@ -31,6 +30,9 @@
 #agenda-dialog button:disabled{display:none}
 #agenda .violet-event-actions button{color:white;background:var(--u-actions,#121214)}
 #agenda .violet-event-actions .violet-delete-task{color:#ff8585!important}
-#view #agenda{padding-bottom:calc(var(--planner-nav-height,83px) + 18px)!important}
+#view #agenda{padding-bottom:calc(var(--planner-nav-height,83px) + 70px)!important}
 #agenda-bar i{border-color:currentColor!important}
 #agenda-symbol{font-size:21px;line-height:1;margin-left:8px;vertical-align:middle}
+#view .violet-event-home .ice-week.home-date-strip{border:0!important;border-radius:0!important;box-shadow:none!important;margin:0!important}
+#view #violet-add-task{bottom:calc(var(--planner-nav-height,83px) + 12px)!important;width:44px!important;height:44px!important;right:13px!important;font-size:28px!important;display:grid;place-items:center;padding:0!important;box-shadow:0 3px 12px #0003!important}
+body.violet-editor-open #view #violet-add-task{display:none!important}

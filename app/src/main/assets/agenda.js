@@ -65,12 +65,14 @@ renderVioletTimelineDay=function(){
  if(!window.__plannerLoadFailed&&!window.__vaultRestoring&&selected>=iso()&&state.prefs.autoRoutine!==false&&!state.hourlyDays?.[selected]&&!state.days[selected]&&!hasData(selected)&&!dayEvents(selected).length)fill();
  original();
  const home=document.querySelector('.violet-event-home'),paper=home.querySelector('.violet-event-paper');
- const tools=home.querySelector('.ice-day-tools'),add=$('violet-add-task');
+ const tools=home.querySelector('.ice-day-tools');
  tools.firstElementChild.setAttribute("aria-label","Цвет дня");
  const bar=document.createElement('div');bar.id='agenda-bar';
- bar.append(home.querySelector('.ice-date-line span'),tools,add);
+ bar.append(home.querySelector('.ice-date-line span'),tools);
  home.querySelector('.ice-hero').replaceWith(bar);
- add.className='';tools.className='agenda-tools';
+ tools.className='agenda-tools';
+ const week=getComputedStyle(home.querySelector('.ice-week'));
+ bar.style.background=week.backgroundColor;bar.style.color=week.color;
  const wraps=[...paper.querySelectorAll('.violet-event-wrap')],rows=slots();
  const caption=document.createElement('div');caption.className='agenda-caption';
  caption.innerHTML='<span>Время</span><span>Занятие</span><button id="agenda-template">Шаблон</button>';
