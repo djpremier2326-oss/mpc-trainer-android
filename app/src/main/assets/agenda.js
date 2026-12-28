@@ -102,13 +102,33 @@ window.agendaSaved=(index,row,sameTime)=>{
  const upper=area.top,lower=area.bottom-95;
  if(box.top<upper||box.bottom>lower)paper.scrollTop+=box.top-upper-40;
 };
+// Use local wall time, including the last interval ending at 24:00.
+// No persisted state or list rebuild is needed as time advances.
+let boundaryTimer;
+function refreshElapsed(){
+ clearTimeout(boundaryTimer);
+ const paper=$('agenda');
+ if(!paper||document.hidden)return;
+ const now=new Date(),date=iso(now),minute=now.getHours()*60+now.getMinutes();
+ let next=1440;
+ for(const row of paper.querySelectorAll('[data-end-minute]')){
+  const end=Number(row.dataset.endMinute);
+  row.classList.toggle('elapsed',selected<date||(selected===date&&end<=minute));
+  if(selected===date&&end>minute)next=Math.min(next,end);
+ }
+ const wait=(next-minute)*60000-now.getSeconds()*1000-now.getMilliseconds();
+ boundaryTimer=setTimeout(refreshElapsed,Math.min(60000,wait+30));
+}
+document.addEventListener('visibilitychange',refreshElapsed);
+window.addEventListener('pageshow',refreshElapsed);
+window.addEventListener('focus',refreshElapsed);
 function addOpenTimes(paper,wraps,rows){
  let minute=0;
  function gap(limit,before){
   while(minute<limit){
    const start=minute,end=Math.min(limit,60*(1+Math.floor(start/60)));
    const button=document.createElement('button');
-   button.className='agenda-free';
+   button.className='agenda-free';button.dataset.endMinute=end;
    if(start%60===0)button.dataset.hour=start/60;
    const time=document.createElement('time');
    time.textContent=clock(start)+'–'+(end===1440?'24:00':clock(end));
@@ -125,9 +145,11 @@ function addOpenTimes(paper,wraps,rows){
  for(const wrap of wraps){
   const row=rows[wrap.dataset.violetWrap];
   gap(violetClockMinutes(row.time),wrap);
-  minute=Math.max(minute,violetClockMinutes(violetTaskEnd(row)));
+  wrap.dataset.endMinute=violetClockMinutes(violetTaskEnd(row));
+  minute=Math.max(minute,Number(wrap.dataset.endMinute));
  }
  gap(1440,null);
+ refreshElapsed();
  const anchor=wraps[0]||paper.querySelector('[data-hour="7"]');
  const align=()=>{paper.scrollTop=anchor.offsetTop};
  align();

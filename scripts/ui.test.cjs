@@ -1154,3 +1154,57 @@ test('Planner 205 green task and theme changes keep selection, position and data
   assert.deepEqual(errors,[]);
  }finally{await context.close()}
 });
+
+test('Planner 206 elapsed intervals update at their end and midnight without rebuilding',async()=>{
+ const {page,context,errors}=await open();
+ try{
+  await page.clock.install({time:new Date('2027-01-08T14:59:55+03:00')});
+  await page.evaluate(()=>{
+   selected=iso();const rows=ensureHourlyDay();
+   rows[0]={text:'Работа',time:'14:00',endTime:'15:00',color:'none'};
+   render();window.originalAgenda=$('agenda');
+  });
+  const task=page.locator('#agenda .violet-event-wrap').first();
+  assert.equal(await task.evaluate(el=>el.classList.contains('elapsed')),false);
+  assert.equal(await page.locator('#agenda [data-hour="13"].elapsed').count(),1);
+  await page.clock.fastForward(6000);
+  assert.equal(await task.evaluate(el=>getComputedStyle(el).opacity),'0.68');
+  assert.equal(await page.locator('[data-hour="15"].elapsed').count(),0);
+  assert.ok(await page.evaluate(()=>$('agenda')===originalAgenda));
+  await page.clock.fastForward(9*3600000);
+  assert.equal(await page.locator('#agenda [data-end-minute]:not(.elapsed)').count(),0);
+  await page.evaluate(()=>navigate(addDays(iso(),1),'day'));
+  assert.equal(await page.locator('#agenda .elapsed').count(),0);
+  assert.deepEqual(errors,[]);
+ }finally{await context.close()}
+});
+
+test('Planner 206 date strip and month metrics match Violet in every theme',async()=>{
+ const {page,context,errors}=await open();
+ try{
+  for(const width of [320,393,480]){
+   await page.setViewportSize({width,height:851});
+   let reference;
+   for(const id of ['violet','ice','graphite','rhythm','aurora','indigo','plum','silver']){
+    const metrics=await page.evaluate(async id=>{
+     renderThemePicker();document.querySelector('[data-theme-variant="'+id+'"]').click();
+     const result={};
+     for(const [section,selectors] of [
+      ['day',['#agenda-bar span','.home-date-strip','.home-date-strip button[aria-current]','.home-date-strip button[aria-current] strong','.home-date-strip button[aria-current] span','.home-date-strip button:not([aria-current]) strong']],
+      ['calendar',['.calendar-month','.calendar-month h2','.cal-grid','.weekday','.cal-cell:not(.outside)','.cal-cell:not(.outside) .calendar-date-number','.cal-cell.chosen .calendar-date-number']]
+     ]){
+      navigate('2026-11-11',section);await document.fonts.ready;
+      for(const selector of selectors){
+       const el=document.querySelector(selector);if(!el)throw Error(selector);
+       const c=getComputedStyle(el),b=el.getBoundingClientRect();
+       result[selector]=[b.width,b.height,c.fontSize,c.fontFamily,c.fontWeight,c.lineHeight,c.padding,c.gap,c.borderRadius,c.justifyContent];
+      }
+     }
+     return result;
+    },id);
+    if(!reference)reference=metrics;else assert.deepEqual(metrics,reference,id+' at '+width);
+   }
+  }
+  assert.deepEqual(errors,[]);
+ }finally{await context.close()}
+});
