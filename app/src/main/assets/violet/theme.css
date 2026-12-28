@@ -119,8 +119,7 @@ body[data-design=ice][data-variant=violet].calendar-view .calendar-hint{backgrou
 body[data-design=ice][data-variant=violet] .calendar-month{background:#fbf8ff;color:#171322;border-color:#b67edd;box-shadow:var(--violet-glow)}
 body[data-design=ice][data-variant=violet] .calendar-month h2{color:#171322;background:transparent!important}
 body[data-design=ice][data-variant=violet] .calendar-month .weekday{color:#71677f}
-body[data-design=ice][data-variant=violet] .calendar-month .weekday:nth-child(6),
-body[data-design=ice][data-variant=violet] .calendar-month .weekday:nth-child(7){color:#c63ed9}
+
 body[data-design=ice][data-variant=violet] .calendar-month .cal-cell[data-day-color=none]:not(.chosen):not(.outside){background:#f3ecfb;color:#171322;border-color:#e0ccef}
 body[data-design=ice][data-variant=violet] .calendar-month .cal-cell[data-day-color=none].outside:not(.chosen){background:#ebe5f1;color:#9d94a9;border-color:#ebe5f1}
 body[data-design=ice][data-variant=violet] .calendar-month .cal-cell.chosen[data-day-color=none]{background:linear-gradient(145deg,#e9a2ff,#c46cf0)!important;color:#171322!important;border-color:#a85de0!important;box-shadow:0 0 12px rgba(216,108,255,.42)!important}

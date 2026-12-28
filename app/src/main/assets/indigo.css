@@ -1204,10 +1204,10 @@ body[data-color-theme=indigo][data-design=ice][data-variant=rhythm] .ice-tribute
 body[data-color-theme=indigo][data-design=ice][data-variant=rhythm] .ice-tribute .ice-date-line,body[data-color-theme=indigo][data-design=ice][data-variant=rhythm] .ice-tribute .date-title{color:#102146!important;text-shadow:0 2px 10px #e7eff7!important;}
 body[data-color-theme=indigo][data-design=ice][data-variant=rhythm] .calendar-month{background:#f4f9ff!important;border-color:#e7eff7!important;box-shadow:none!important;}
 body[data-color-theme=indigo][data-design=ice][data-variant=rhythm] .calendar-month h2,body[data-color-theme=indigo][data-design=ice][data-variant=rhythm] .calendar-month .weekday{color:#102146!important;}
-body[data-color-theme=indigo][data-design=ice][data-variant=rhythm] .calendar-month .weekday:nth-child(6),body[data-color-theme=indigo][data-design=ice][data-variant=rhythm] .calendar-month .weekday:nth-child(7){color:#df2338!important;}
+
 body[data-color-theme=indigo][data-design=ice][data-variant=rhythm] .calendar-month .cal-cell[data-day-color=none]:not(.chosen):not(.outside){background:#f4f9ff!important;color:#102146!important;border-color:#d7d6d0!important;}
 body[data-color-theme=indigo][data-design=ice][data-variant=rhythm] .calendar-month .cal-cell[data-day-color=none].outside:not(.chosen){background:#f4f9ff!important;color:#9a9993!important;border-color:#f4f9ff!important;}
-body[data-color-theme=indigo][data-design=ice][data-variant=rhythm] .calendar-month .cal-cell[data-day-color=none]:nth-of-type(7n/**/+6):not(.chosen):not(.outside),body[data-color-theme=indigo][data-design=ice][data-variant=rhythm] .calendar-month .cal-cell[data-day-color=none]:nth-of-type(7n/**/+7):not(.chosen):not(.outside){background:#f4f9ff!important;color:#df2338!important;border-color:#d7d6d0!important;}
+
 body[data-color-theme=indigo][data-design=ice][data-variant=rhythm] .calendar-month .cal-cell.chosen[data-day-color=none]{background:#dfff00!important;color:#102146!important;border-color:#e7eff7!important;box-shadow:inset 0 0 0 2px #e7eff7!important;}
 body[data-color-theme=indigo][data-design=ice][data-variant=rhythm] .calendar-month .cal-cell.today[data-day-color=none]:not(.chosen){border-color:#dfff00!important;box-shadow:inset 0 0 0 2px #a4b6ca!important;}
 body[data-color-theme=indigo][data-design=ice][data-variant=rhythm] .month-watermark{color:#dfff00!important;}
@@ -1328,7 +1328,7 @@ body[data-color-theme=indigo][data-design=ice][data-variant=violet] .calendar-ju
 body[data-color-theme=indigo][data-design=ice][data-variant=violet] .calendar-month{background:#f4f9ff;color:#102146;border-color:#5140c4;box-shadow:var(--violet-glow);}
 body[data-color-theme=indigo][data-design=ice][data-variant=violet] .calendar-month h2{color:#102146;background:transparent!important;}
 body[data-color-theme=indigo][data-design=ice][data-variant=violet] .calendar-month .weekday{color:#596a78;}
-body[data-color-theme=indigo][data-design=ice][data-variant=violet] .calendar-month .weekday:nth-child(6),body[data-color-theme=indigo][data-design=ice][data-variant=violet] .calendar-month .weekday:nth-child(7){color:#5140c4;}
+
 body[data-color-theme=indigo][data-design=ice][data-variant=violet] .calendar-month .cal-cell[data-day-color=none]:not(.chosen):not(.outside){background:#f4f9ff;color:#102146;border-color:#f4f9ff;}
 body[data-color-theme=indigo][data-design=ice][data-variant=violet] .calendar-month .cal-cell[data-day-color=none].outside:not(.chosen){background:#f4f9ff;color:#102146;border-color:#f4f9ff;}
 body[data-color-theme=indigo][data-design=ice][data-variant=violet] .calendar-month .cal-cell.chosen[data-day-color=none]{background:linear-gradient(145deg,#5341c8,#5140c4)!important;color:#102146!important;border-color:#5140c4!important;box-shadow:0 0 12px rgba(33,228,217,.42)!important;}
@@ -1708,7 +1708,7 @@ body[data-color-theme=indigo][data-design=ice][data-variant=violet][data-theme=i
 body[data-color-theme=indigo][data-design=ice][data-variant=violet][data-theme=ice] .cal-cell.outside{color:#6d7b8e!important;}
 body[data-color-theme=indigo][data-design=ice][data-variant=violet][data-theme=ice] .cal-cell.chosen{background:#5341c8!important;color:#102146!important;}
 body[data-color-theme=indigo][data-design=ice][data-variant=violet][data-theme=ice] .calendar-month .weekday{color:#68788c!important;}
-body[data-color-theme=indigo][data-design=ice][data-variant=violet][data-theme=ice] .calendar-month .weekday:nth-child(n/**/+6){color:#5140c4!important;}
+
 body[data-color-theme=indigo][data-design=ice][data-variant=violet][data-theme=ice] :is(.empty,.empty-events,.notes-empty,.workout-intro,.workout-permission,.saving-caption,.saving-legend){color:#102146!important;}
 body[data-color-theme=indigo][data-design=ice][data-variant=violet][data-theme=ice] :is(.calendar-month,.note-card,.workout-card,.workout-detail,.saving-stats,.saving-details,dialog) :is(.empty,.empty-events,.dialog-note,small){color:#5341c8!important;}
 body[data-color-theme=indigo][data-design=ice][data-variant=violet][data-theme=ice] .ice-week.home-date-strip>button[aria-current=date]{background:linear-gradient(135deg,#5341c8,#5341c8)!important;}

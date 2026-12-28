@@ -1414,3 +1414,28 @@ test('Planner 211 painted intervals and empty dividers reach both screen edges',
   assert.deepEqual(errors,[]);
  }finally{await context.close()}
 });
+
+test('Planner 212 neutral weekends and visible month numbers in every palette',async()=>{
+ const {page,context}=await open();
+ try{
+  for(const id of ['ice','graphite','rhythm','violet','plum','indigo','silver','aurora']){
+   const result=await page.evaluate(id=>{
+    renderThemePicker();document.querySelector('[data-theme-variant="'+id+'"]').click();
+    navigate('2027-03-15','calendar');
+    const month=$('cal-2027-03');
+    const styles=selector=>Array.from(month.querySelectorAll(selector),el=>{
+     const s=getComputedStyle(el);return [s.color,s.backgroundColor,s.borderTopColor].join();
+    }).slice(0,7);
+    return {headers:styles('.weekday'),dates:styles('.cal-cell'),numbers:styles('.calendar-date-number'),
+     marks:[...document.querySelectorAll('#calendar-stream .calendar-month')].every(m=>{
+      const mark=m.querySelector('.month-watermark'),s=getComputedStyle(mark);
+      return mark.offsetWidth>0 && +s.opacity===.09 && s.pointerEvents==='none' && +mark.textContent===+m.dataset.month.slice(-2);
+     })};
+   },id);
+   assert.ok(result.marks,id);
+   for(const week of [result.headers,result.dates,result.numbers]){
+    assert.equal(week.length,7);assert.equal(new Set(week).size,1,id+' '+week);
+   }
+  }
+ }finally{await context.close()}
+});

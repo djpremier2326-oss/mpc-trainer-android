@@ -108,13 +108,8 @@ body[data-color-theme=plum] #view #calendar-stream .calendar-month{
 }
 body[data-color-theme=plum] #view #calendar-stream .calendar-month h2{color:#573748!important}
 body[data-color-theme=plum] #view #calendar-stream .weekday:nth-child(n){color:#705763!important}
-body[data-color-theme=plum] #view #calendar-stream .weekday:nth-child(n+6){color:#953d6a!important}
 body[data-color-theme=plum] #view #calendar-stream .cal-cell[data-day-color=none]:not(.has-work-shift){
  background:#fffafb!important;border-color:#d6bfcb!important;color:#412b37!important
-}
-body[data-color-theme=plum] #view #calendar-stream .cal-cell[data-day-color=none]:not(.has-work-shift):nth-child(7n),
-body[data-color-theme=plum] #view #calendar-stream .cal-cell[data-day-color=none]:not(.has-work-shift):nth-child(7n-1){
- background:#f5e3ec!important;color:#803d60!important
 }
 body[data-color-theme=plum] #view #calendar-stream .cal-cell.outside[data-day-color=none]:not(.has-work-shift){
  background:#eee6ea!important;border-color:#dfd1d9!important;color:#94828c!important;opacity:1!important
@@ -147,3 +142,18 @@ body[data-color-theme=plum] #view #calendar-stream .cal-cell.today:not(.outside)
 #day-history [hidden]{display:none!important}
 /* Keep the last hour clear of the floating add action and bottom navigation. */
 #view #agenda[data-today=true]{padding-bottom:calc(var(--planner-nav-height,83px) + max(112px,17vh))!important}
+
+/* Use the Ice month marker geometry, with enough contrast on light cells. */
+#view #calendar-stream .calendar-month .month-watermark {
+ display:flex!important;
+ color:var(--month-tint,#06d0f4)!important;
+ opacity:.09!important;
+ pointer-events:none;
+}
+body[data-variant=graphite]{--month-tint:#343434}
+body[data-variant=rhythm]{--month-tint:#747c00}
+body[data-variant=violet]{--month-tint:#7426ba}
+body[data-color-theme=plum]{--month-tint:#803859}
+body[data-color-theme=indigo]{--month-tint:#4130c6}
+body[data-color-theme=aurora]{--month-tint:#008f8b}
+body[data-color-theme=silver]{--month-tint:#345884}
