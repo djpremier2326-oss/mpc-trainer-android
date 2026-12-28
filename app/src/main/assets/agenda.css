@@ -25,7 +25,7 @@
 #agenda-symbol{font-size:21px;line-height:1;margin-left:8px;vertical-align:middle}
 #view .violet-event-home .ice-week.home-date-strip{border:0!important;border-radius:0 0 26px 26px!important;padding-bottom:7px!important;box-shadow:none!important;margin:0!important}
 body.violet-editor-open #view #violet-add-task{display:none!important}
-#view #agenda{position:relative}
+#view #agenda{position:relative;--elapsed-opacity:.39}
 #agenda button.agenda-free{width:100%;min-height:38px;border-radius:0;border-bottom:1px solid var(--line);font-weight:450}
 #agenda .agenda-free time{opacity:.76}
 #agenda .agenda-free:active{background:var(--u-line,#333337)}
@@ -41,7 +41,7 @@ body[data-color-theme=silver] #view #violet-add-task{box-shadow:0 0 20px #bdd7ff
 
 /* Keep controls and swipe actions at full contrast while editing. */
 #agenda .violet-event-wrap.elapsed:not(.revealed),
-#agenda .agenda-free.elapsed{opacity:.68}
+#agenda .agenda-free.elapsed{opacity:var(--elapsed-opacity)}
 
 /* Shared Violet calendar geometry. Themes only choose the palette. */
 #view #calendar-stream .calendar-month{
@@ -56,3 +56,79 @@ body[data-color-theme=silver] #view #violet-add-task{box-shadow:0 0 20px #bdd7ff
  justify-content:normal!important;min-height:80px!important;padding:7px 1px!important;border-radius:10px!important;font-weight:500!important
 }
 #view #calendar-stream .calendar-month .cal-cell>.calendar-cell-top{justify-content:flex-end!important}
+
+/* Each theme owns its neutral surfaces. Never replace a user's task or day tint. */
+body[data-color-theme=plum] #view{
+ --u-track:#f8f3f5;--u-line:#ddcfd6;--u-ink:#392f36;--u-actions:#624955;
+ --day-accent:#624955;--day-on:#fff8fb;--day-field:#fffafb;--day-border:#c9b5bf;
+}
+body[data-color-theme=silver] #view{
+ --u-track:#f4f6fa;--u-line:#d1d8e2;--u-ink:#202832;--u-actions:#343e4a;
+ --day-accent:#d4e3fd;--day-on:#202832;--day-field:#fff;--day-border:#adbacc;
+}
+body[data-color-theme=indigo] #view{
+ --u-track:#f5f7ff;--u-line:#d4daf3;--u-ink:#192451;--u-actions:#4236a5;
+ --day-accent:#5341c8;--day-on:#fff;--day-field:#fff;--day-border:#b3bde4;
+}
+body[data-color-theme=aurora] #view{
+ --u-track:#f2fbfb;--u-line:#c6e2e4;--u-ink:#0c303b;--u-actions:#103941;
+ --day-accent:#21e4d9;--day-on:#04252b;--day-field:#fff;--day-border:#9cc8ce;
+}
+body[data-variant=graphite] #view{
+ --u-track:#f2f2f2;--u-line:#cecece;--u-ink:#232323;--u-actions:#363636;
+ --day-accent:#303030;--day-on:#fff;--day-field:#fff;--day-border:#b6b6b6;
+}
+body[data-variant=rhythm] #view{
+ --u-track:#f7f6f1;--u-line:#d6d5cc;--u-ink:#22221d;--u-actions:#292922;
+ --day-accent:#edff00;--day-on:#171710;--day-field:#fff;--day-border:#bdbdb0;
+}
+body[data-variant=ice] #view{
+ --u-track:#eff7ff;--u-line:#cbdfee;--u-ink:#07314e;--u-actions:#07314e;
+ --day-accent:#00c7f0;--day-on:#04213b;--day-field:#fff;--day-border:#a4c7df;
+}
+body[data-color-theme=plum] #view #agenda-bar,
+body[data-color-theme=indigo] #view #agenda-bar{color:white!important}
+body:is([data-color-theme=plum],[data-color-theme=silver],[data-color-theme=indigo],[data-color-theme=aurora],[data-variant=graphite],[data-variant=rhythm],[data-variant=ice]) #view .violet-event-home{background:var(--u-track)!important}
+ body:is([data-color-theme=plum],[data-color-theme=silver],[data-color-theme=indigo],[data-color-theme=aurora],[data-variant=graphite],[data-variant=rhythm],[data-variant=ice]) #view #agenda .violet-event-actions,
+ body:is([data-color-theme=plum],[data-color-theme=silver],[data-color-theme=indigo],[data-color-theme=aurora],[data-variant=graphite],[data-variant=rhythm],[data-variant=ice]) #view #agenda .violet-event-actions button{background:var(--u-actions)!important;color:white!important}
+ body:is([data-color-theme=plum],[data-color-theme=silver],[data-color-theme=indigo],[data-color-theme=aurora],[data-variant=graphite],[data-variant=rhythm],[data-variant=ice]) #view #agenda .violet-event-actions small{color:inherit!important}
+ body:is([data-color-theme=plum],[data-color-theme=silver],[data-color-theme=indigo],[data-color-theme=aurora],[data-variant=graphite],[data-variant=rhythm],[data-variant=ice]) #view #agenda .violet-event-actions .violet-delete-task{color:#ffbabb!important}
+ body:is([data-color-theme=plum],[data-color-theme=silver],[data-color-theme=indigo],[data-color-theme=aurora],[data-variant=graphite],[data-variant=rhythm],[data-variant=ice]) #view #violet-add-task{background:var(--day-accent)!important;color:var(--day-on)!important;border-color:var(--day-accent)!important}
+ body:is([data-color-theme=plum],[data-color-theme=silver],[data-color-theme=indigo],[data-color-theme=aurora],[data-variant=graphite],[data-variant=rhythm],[data-variant=ice]) #view #violet-task-editor{background:var(--u-track)!important;color:var(--u-ink)!important;border:2px solid var(--day-border)!important}
+ body:is([data-color-theme=plum],[data-color-theme=silver],[data-color-theme=indigo],[data-color-theme=aurora],[data-variant=graphite],[data-variant=rhythm],[data-variant=ice]) #view #violet-task-editor :is(label,span,strong){color:var(--u-ink)!important}
+ body:is([data-color-theme=plum],[data-color-theme=silver],[data-color-theme=indigo],[data-color-theme=aurora],[data-variant=graphite],[data-variant=rhythm],[data-variant=ice]) #view #violet-task-editor :is(input,textarea,#violet-editor-close,#agenda-duration button){
+  color:var(--u-ink)!important;background:var(--day-field)!important;border:1px solid var(--day-border)!important
+ }
+ body:is([data-color-theme=plum],[data-color-theme=silver],[data-color-theme=indigo],[data-color-theme=aurora],[data-variant=graphite],[data-variant=rhythm],[data-variant=ice]) #view #violet-task-editor :is(input,textarea):focus{outline:2px solid var(--day-accent)!important}
+ body:is([data-color-theme=plum],[data-color-theme=silver],[data-color-theme=indigo],[data-color-theme=aurora],[data-variant=graphite],[data-variant=rhythm],[data-variant=ice]) #view #violet-editor-done,body:is([data-color-theme=plum],[data-color-theme=silver],[data-color-theme=indigo],[data-color-theme=aurora],[data-variant=graphite],[data-variant=rhythm],[data-variant=ice]) #view #agenda-duration button:active{color:var(--day-on)!important;background:var(--day-accent)!important;border-color:var(--day-accent)!important}
+
+/* The month grid keeps the same spacing and markers as Violet. */
+body[data-color-theme=plum] #view #calendar-stream .calendar-month{
+ background:#f7eff3!important;color:#49313f!important;border-color:#cdb6c3!important
+}
+body[data-color-theme=plum] #view #calendar-stream .calendar-month h2{color:#573748!important}
+body[data-color-theme=plum] #view #calendar-stream .weekday:nth-child(n){color:#705763!important}
+body[data-color-theme=plum] #view #calendar-stream .weekday:nth-child(n+6){color:#953d6a!important}
+body[data-color-theme=plum] #view #calendar-stream .cal-cell[data-day-color=none]:not(.has-work-shift){
+ background:#fffafb!important;border-color:#d6bfcb!important;color:#412b37!important
+}
+body[data-color-theme=plum] #view #calendar-stream .cal-cell[data-day-color=none]:not(.has-work-shift):nth-child(7n),
+body[data-color-theme=plum] #view #calendar-stream .cal-cell[data-day-color=none]:not(.has-work-shift):nth-child(7n-1){
+ background:#f5e3ec!important;color:#803d60!important
+}
+body[data-color-theme=plum] #view #calendar-stream .cal-cell.outside[data-day-color=none]:not(.has-work-shift){
+ background:#eee6ea!important;border-color:#dfd1d9!important;color:#94828c!important;opacity:1!important
+}
+body[data-color-theme=plum] #view #calendar-stream .cal-cell.chosen[data-day-color=none]:not(.outside):not(.has-work-shift){
+ background:#694457!important;color:#fff9fc!important;border-color:#593347!important
+}
+body[data-color-theme=plum] #view #calendar-stream .cal-cell[data-day-color=none]:not(.has-work-shift) :is(.calendar-cell-top,.calendar-date-number,.cal-count,.calendar-day-text){color:inherit!important}
+body[data-color-theme=plum] #view #calendar-stream .cal-cell.today:not(.outside) .calendar-cell-top .calendar-date-number{color:white!important}
+body[data-color-theme=silver] #view #calendar-stream .calendar-month{background:#e2ebf8!important;border-color:#a6b6cd!important}
+body[data-color-theme=silver] #view #calendar-stream .cal-cell[data-day-color=none]:not(.chosen):not(.has-work-shift){background:#fbfcff!important;border-color:#bfccde!important;color:#28364c!important}
+body[data-color-theme=silver] #view #calendar-stream .cal-cell.outside[data-day-color=none]:not(.has-work-shift){background:#eaf0f8!important;color:#8490a2!important}
+body[data-color-theme=indigo] #view #calendar-stream .cal-cell[data-day-color=none]:not(.chosen):not(.has-work-shift){border-color:#c9d2ec!important}
+body[data-color-theme=aurora] #view #calendar-stream .cal-cell[data-day-color=none]:not(.chosen):not(.has-work-shift){border:1px solid #b5d8da!important;background:#f2fbfb!important}
+body[data-color-theme=silver] #view #calendar-stream .cal-cell.outside[data-day-color=none]:not(.has-work-shift) :is(.calendar-cell-top,.calendar-date-number,.cal-count){color:#75839a!important}
+body[data-color-theme=plum] #view #calendar-stream .cal-cell.has-work-shift[data-day-color=none] :is(.calendar-cell-top,.calendar-date-number,.cal-count,.calendar-day-text){color:inherit!important}
+body[data-color-theme=plum] #view #calendar-stream .cal-cell.today:not(.outside)[data-date] .calendar-cell-top .calendar-date-number{color:#fff!important}

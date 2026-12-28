@@ -1168,7 +1168,7 @@ test('Planner 206 elapsed intervals update at their end and midnight without reb
   assert.equal(await task.evaluate(el=>el.classList.contains('elapsed')),false);
   assert.equal(await page.locator('#agenda [data-hour="13"].elapsed').count(),1);
   await page.clock.fastForward(6000);
-  assert.equal(await task.evaluate(el=>getComputedStyle(el).opacity),'0.68');
+  assert.equal(await task.evaluate(el=>getComputedStyle(el).opacity),'0.39');
   assert.equal(await page.locator('[data-hour="15"].elapsed').count(),0);
   assert.ok(await page.evaluate(()=>$('agenda')===originalAgenda));
   await page.clock.fastForward(9*3600000);
@@ -1203,6 +1203,37 @@ test('Planner 206 date strip and month metrics match Violet in every theme',asyn
      return result;
     },id);
     if(!reference)reference=metrics;else assert.deepEqual(metrics,reference,id+' at '+width);
+   }
+  }
+  assert.deepEqual(errors,[]);
+ }finally{await context.close()}
+});
+
+test('Planner 207 theme surfaces, controls and framed Plum dates',async()=>{
+ const {page,context,errors}=await open();
+ try{
+  let reference;
+  for(const id of ['violet','plum','silver','indigo','aurora','graphite','rhythm','ice']){
+   const result=await page.evaluate(id=>{
+    renderThemePicker();document.querySelector('[data-theme-variant="'+id+'"]').click();navigate(iso(),'day');
+    const css=s=>getComputedStyle(document.querySelector(s));
+    const sizes=Array.from(document.querySelectorAll('.agenda-tools button,#violet-add-task'),el=>[el.offsetWidth,el.offsetHeight]);
+    const surface=css('#agenda').backgroundColor,toolbar=css('.agenda-tools').backgroundColor;
+    const task=css('#agenda .violet-event-card.plain').backgroundColor;
+    const date=css('#agenda-bar').color;
+    navigate(iso(),'calendar');
+    const ordinary=css('.cal-cell:not(.outside):not(.chosen):not(.today)');
+    return {sizes,surface,toolbar,task,date,border:ordinary.borderTopColor,cell:ordinary.backgroundColor};
+   },id);
+   if(!reference)reference=result.sizes;
+   assert.deepEqual(result.sizes,reference,id);
+   assert.equal(result.surface,result.toolbar,id);assert.equal(result.surface,result.task,id);
+   const light=Number(result.surface.match(/\d+/)[0])>200;
+   assert.equal(light,id!=='violet',id);
+   if(id==='plum'){
+    assert.equal(result.date,'rgb(255, 255, 255)');
+    assert.equal(result.border,'rgb(214, 191, 203)');
+    assert.notEqual(result.cell,'rgba(0, 0, 0, 0)');
    }
   }
   assert.deepEqual(errors,[]);
