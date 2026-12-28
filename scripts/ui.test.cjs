@@ -1069,6 +1069,12 @@ test('Planner 203 compact routine, edits, copy, clear and hour picker survive na
   assert.equal(await page.locator('.ice-hero').count(),0);
   assert.match(await page.locator('#agenda').innerText(),/💰 Работа/);
   await page.click('[data-violet-open="0"]');
+  await page.fill('#violet-editor-text','работа');
+  assert.equal(await page.textContent('#agenda-symbol'),'💰');
+  await page.fill('#violet-editor-text','Тренировка');
+  assert.equal(await page.textContent('#agenda-symbol'),'💪');
+  await page.fill('#violet-editor-text','✨ Работа');
+  assert.equal(await page.textContent('#agenda-symbol'),'');
   await page.fill('#violet-editor-text','Мой подъём');
   await page.click('#violet-editor-done');
   await page.reload();await page.waitForSelector('#agenda');

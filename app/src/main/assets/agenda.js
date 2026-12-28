@@ -14,6 +14,10 @@ const symbols=[
  [/обед|ужин|перекус|поесть/,'🍽️'],[/душ/,'🚿'],[/планирован|итоги|цели/,'📝'],
  [/перерыв|кофе/,'☕'],[/отдых|свободное время/,'🌿'],[/ко сну|спать|отбой|сон$/,'🌙'],
  [/музык|битмейк|студи|пианино/,'🎵'],[/баскет/,'🏀'],[/бег/,'🏃'],[/чтени|читать|уч[её]б/,'📚'],
+ [/футбол/,'⚽'],[/велосипед|велопрогул/,'🚴'],[/бассейн|плавани/,'🏊'],[/йог[ау]/,'🧘'],
+ [/кино|фильм|сериал/,'🎬'],[/игры|поиграть/,'🎮'],[/уборк|убраться/,'🧹'],[/готовить|готовка еды/,'🍳'],
+ [/врач|больниц|поликлиник/,'🩺'],[/лекарств|таблетк/,'💊'],[/оплат|плат[её]ж/,'💳'],[/стрижк|парикмахер/,'✂️'],
+ [/день рождения|праздник/,'🎂'],[/самол[её]т|перел[её]т/,'✈️'],[/фото|съ[её]мк/,'📷'],
  [/магазин|покупк/,'🛒'],[/встреч/,'🤝'],[/звон|позвон/,'📞'],[/дорог|поездк/,'🚗']
 ];
 const icon=t=>/\p{Extended_Pictographic}/u.test(t)?'':symbols.find(([re])=>re.test(t.toLowerCase()))?.[1]||'';
@@ -32,6 +36,11 @@ const clock=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padS
 const oldOpen=violetOpenEditor;
 violetOpenEditor=function(index=null,hour){
  oldOpen(index,hour??0);
+ const input=$('violet-editor-text'),preview=document.createElement('span');
+ preview.id='agenda-symbol';
+ $('violet-editor-title').append(preview);
+ input.oninput=()=>{preview.textContent=icon(input.value)};
+ input.oninput();
  const start=$('violet-editor-start'),end=$('violet-editor-end');
  let duration=60;
  function update(){

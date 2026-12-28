@@ -31,3 +31,6 @@
 #agenda-dialog button:disabled{display:none}
 #agenda .violet-event-actions button{color:white;background:var(--u-actions,#121214)}
 #agenda .violet-event-actions .violet-delete-task{color:#ff8585!important}
+#view #agenda{padding-bottom:calc(var(--planner-nav-height,83px) + 18px)!important}
+#agenda-bar i{border-color:currentColor!important}
+#agenda-symbol{font-size:21px;line-height:1;margin-left:8px;vertical-align:middle}
