@@ -116,6 +116,7 @@ renderVioletTimelineDay=function(){
  bar.append(home.querySelector('.ice-date-line span'),tools);
  home.querySelector('.ice-hero').replaceWith(bar);
  tools.className='agenda-tools';$('violet-add-task').className='violet-add-task';
+ home.querySelector('.ice-week').classList.add('home-date-strip');
  const week=getComputedStyle(home.querySelector('.ice-week'));
  bar.style.background=week.backgroundColor;bar.style.color=week.color;
  const wraps=[...paper.querySelectorAll('.violet-event-wrap')],rows=slots();

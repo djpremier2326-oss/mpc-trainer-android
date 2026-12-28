@@ -37,3 +37,7 @@ body.violet-editor-open #view #violet-add-task{display:none!important}
 #agenda button.agenda-free{width:100%;min-height:38px;border-radius:0;border-bottom:1px solid var(--line);font-weight:450}
 #agenda .agenda-free time{opacity:.76}
 #agenda .agenda-free:active{background:var(--u-line,#333337)}
+#view .violet-event-home:has(#agenda-bar){background:var(--u-track,#111113)!important}
+#view #agenda-bar{border-radius:26px 26px 0 0;padding:4px 14px 0 16px}
+body[data-color-theme=silver] #view #agenda-bar{background:#2b2b2b!important;color:#f5f6f7!important}
+body[data-color-theme=silver] #view #violet-add-task{box-shadow:0 0 20px #bdd7ff80!important}
