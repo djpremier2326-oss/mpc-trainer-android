@@ -56,6 +56,15 @@ def prepare():
         html=html.replace("delete state.hourlyDays[selected];","state.hourlyDays[selected]=blankHourlyRows();").replace("if(!paper)return;const today=selected===iso()", "if(!paper||paper.id==='agenda')return;const today=selected===iso()")
         photo=html.index('<div class="ice-tupac-photo">',html.index("function renderVioletTimelineDay()"))
         html=html[:photo]+html[html.index("</div>",photo)+6:]
+        old_save='if(!persist()){row.time=oldTime;return}violetCloseEditor();render()'
+        assert html.count(old_save)==1
+        html=html.replace('oldTime=row.time;row.text=textValue;', 'before={...row},sameTime=!!row.text.trim()&&row.time===start&&violetClockMinutes(violetTaskEnd(row))===e;row.text=textValue;')
+        html=html.replace('state.reminders.filter(r=>r.date===selected&&r.slot>=0&&reminderIndex(r,selected)===index).forEach(r=>r.time=start);'+old_save,
+            '''const changes=state.reminders.filter(r=>r.date===selected&&r.slot>=0&&reminderIndex(r,selected)===index).map(r=>[r,r.time]);
+changes.forEach(([r])=>r.time=start);
+if(!persist()){rows[index]=before;changes.forEach(([r,time])=>r.time=time);error.textContent=$('save-state').textContent;error.hidden=false;return}
+violetCloseEditor();window.agendaSaved(index,row,sameTime)''')
+        assert 'window.agendaSaved(index,row,sameTime)' in html and 'sameTime=!!row.text.trim()' in html
         page.write_text(html)
         destination.mkdir(parents=True,exist_ok=True)
         for child in destination.iterdir():

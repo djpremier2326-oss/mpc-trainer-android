@@ -35,14 +35,19 @@ final class DataVault {
         if(expected!=null&&expected.isEmpty())expected=null;
         String current=null;try{String raw=read(new File(dir,"state.json"));if(valid(raw))current=raw;}catch(IOException ignored){}
         if(!Objects.equals(expected,current)){error="Устаревшая копия экрана не может заменить новые данные";return false;}
-        return save(value);
+        return commitState(value,current);
     }
     synchronized boolean save(String value){
+        String old=null;
+        try{old=read(new File(dir,"state.json"));}catch(IOException ignored){}
+        return commitState(value,valid(old)?old:null);
+    }
+    private boolean commitState(String value,String old){
         if(!valid(value)){error="Запись не прошла проверку";return false;}
         try{
-            File current=new File(dir,"state.json");String old=null;try{old=read(current);}catch(IOException ignored){}
+            File current=new File(dir,"state.json");
             if(value.equals(old)){error="";return true;}
-            if(old!=null&&valid(old)){
+            if(old!=null){
                 atomic(new File(dir,"previous.json"),old);
                 // Keep an immutable checkpoint of the first state in each hour.
                 File history=new File(dir,"history");history.mkdirs();File checkpoint=new File(history,(System.currentTimeMillis()/3600000)+".json");

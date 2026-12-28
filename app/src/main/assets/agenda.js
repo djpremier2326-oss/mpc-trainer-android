@@ -39,7 +39,7 @@ violetOpenEditor=function(index=null,hour){
  const input=$('violet-editor-text'),preview=document.createElement('span');
  preview.id='agenda-symbol';
  $('violet-editor-title').append(preview);
- input.oninput=()=>{preview.textContent=icon(input.value)};
+ input.oninput=()=>{const next=icon(input.value);if(preview.textContent!==next)preview.textContent=next};
  input.oninput();
  const start=$('violet-editor-start'),end=$('violet-editor-end');
  let duration=60;
@@ -60,6 +60,51 @@ violetOpenEditor=function(index=null,hour){
   if(e.target.dataset.min){duration=Number(e.target.dataset.min);update()}
  };
 };
+const labelFor=text=>[icon(text),text].filter(Boolean).join(' ');
+window.agendaSaved=(index,row,sameTime)=>{
+ const label=document.querySelector('[data-violet-open="'+index+'"] .agenda-label');
+ if(sameTime&&label){label.textContent=labelFor(row.text);return}
+ const top=$('agenda')?.scrollTop;
+ render();
+ const paper=$('agenda'),item=paper?.querySelector('[data-violet-wrap="'+index+'"]');
+ if(!item)return;
+ if(top!=null)paper.scrollTop=top;
+ const box=item.getBoundingClientRect(),area=paper.getBoundingClientRect();
+ const upper=area.top+paper.firstElementChild.offsetHeight,lower=area.bottom-95;
+ if(box.top<upper||box.bottom>lower)paper.scrollTop+=box.top-upper-40;
+};
+function addOpenTimes(paper,wraps,rows){
+ let minute=0;
+ function gap(limit,before){
+  while(minute<limit){
+   const start=minute,end=Math.min(limit,60*(1+Math.floor(start/60)));
+   const button=document.createElement('button');
+   button.className='agenda-free';
+   if(start%60===0)button.dataset.hour=start/60;
+   const time=document.createElement('time');
+   time.textContent=clock(start)+'–'+(end===1440?'24:00':clock(end));
+   button.setAttribute('aria-label','Добавить занятие '+time.textContent);
+   button.append(time);
+   button.onclick=()=>{
+    violetCloseSwipes();violetOpenEditor(null,Math.floor(start/60));
+    $('violet-editor-start').value=clock(start);$('violet-editor-end').value=clock(end);
+   };
+   paper.insertBefore(button,before);
+   minute=end;
+  }
+ }
+ for(const wrap of wraps){
+  const row=rows[wrap.dataset.violetWrap];
+  gap(violetClockMinutes(row.time),wrap);
+  minute=Math.max(minute,violetClockMinutes(violetTaskEnd(row)));
+ }
+ gap(1440,null);
+ const anchor=wraps[0]||paper.querySelector('[data-hour="7"]');
+ const align=()=>{paper.scrollTop=anchor.offsetTop-paper.firstElementChild.offsetHeight};
+ align();
+ if(!paper.scrollTop)requestAnimationFrame(()=>{if(paper.isConnected&&!paper.scrollTop)align()});
+ if(document.readyState!=='complete')window.addEventListener('load',()=>{if(paper.isConnected)align()},{once:true});
+}
 const original=renderVioletTimelineDay;
 renderVioletTimelineDay=function(){
  if(!window.__plannerLoadFailed&&!window.__vaultRestoring&&selected>=iso()&&state.prefs.autoRoutine!==false&&!state.hourlyDays?.[selected]&&!state.days[selected]&&!hasData(selected)&&!dayEvents(selected).length)fill();
@@ -70,7 +115,7 @@ renderVioletTimelineDay=function(){
  const bar=document.createElement('div');bar.id='agenda-bar';
  bar.append(home.querySelector('.ice-date-line span'),tools);
  home.querySelector('.ice-hero').replaceWith(bar);
- tools.className='agenda-tools';
+ tools.className='agenda-tools';$('violet-add-task').className='violet-add-task';
  const week=getComputedStyle(home.querySelector('.ice-week'));
  bar.style.background=week.backgroundColor;bar.style.color=week.color;
  const wraps=[...paper.querySelectorAll('.violet-event-wrap')],rows=slots();
@@ -81,15 +126,12 @@ renderVioletTimelineDay=function(){
   const r=rows[wrap.dataset.violetWrap],card=wrap.querySelector('.violet-event-card');
   if(!r.color||r.color==='none')card.classList.add('plain');
   const label=document.createElement('span');label.className='agenda-label';
-  label.textContent=([icon(r.text),r.text].filter(Boolean)).join(' ');
+  label.textContent=labelFor(r.text);
   const range=document.createElement('time');range.textContent=r.time+'–'+violetTaskEnd(r);
   const mark=card.querySelector('.violet-reminder-mark');
   card.replaceChildren(range,label);if(mark)card.append(mark);
  }
- const hours=document.createElement('details');hours.id='agenda-hours';hours.open=!wraps.length;
- hours.innerHTML='<summary>＋ Выбрать час</summary><div>'+Array.from({length:24},(_,h)=>'<button data-hour="'+h+'">'+clock(h*60)+'</button>').join('')+'</div>';
- hours.onclick=e=>{if(e.target.dataset.hour!==undefined)violetOpenEditor(null,Number(e.target.dataset.hour))};
- paper.append(hours);
+ addOpenTimes(paper,wraps,rows);
  $('violet-editor-error').insertAdjacentHTML('beforebegin','<div id="agenda-duration">'+[15,30,45,60,90].map(m=>'<button data-min="'+m+'">'+m+' мин</button>').join('')+'</div>');
  const dialog=document.createElement('dialog');dialog.id='agenda-dialog';
  dialog.innerHTML='<form method="dialog"><h3>Распорядок дня</h3><label><input type="checkbox"> Автоматически заполнять новые дни</label><p>Шаблон применяется при открытии сегодняшнего или будущего дня без записей. Очищенные дни остаются пустыми.</p><button value="apply">Заполнить этот день</button><button>Закрыть</button></form>';

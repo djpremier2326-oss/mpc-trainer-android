@@ -1065,7 +1065,7 @@ test('Planner 202 empty albums find previous storage without replacing existing 
 test('Planner 203 compact routine, edits, copy, clear and hour picker survive navigation',async()=>{
  const {page,context,errors}=await open();
  try{
-  assert.equal(await page.locator('#agenda time').count(),16);
+  assert.equal(await page.locator('#agenda .violet-event-card time').count(),16);
   assert.equal(await page.locator('.ice-hero').count(),0);
   assert.match(await page.locator('#agenda').innerText(),/💰 Работа/);
   await page.click('[data-violet-open="0"]');
@@ -1083,7 +1083,7 @@ test('Planner 203 compact routine, edits, copy, clear and hour picker survive na
   page.on('dialog',d=>d.accept());
   await page.click('#clear-day-open');
   await page.reload();await page.waitForSelector('#agenda');
-  assert.equal(await page.locator('#agenda time').count(),0);
+  assert.equal(await page.locator('#agenda .violet-event-card time').count(),0);
   await page.click('[data-hour="15"]');
   assert.equal(await page.inputValue('#violet-editor-start'),'15:00');
   assert.equal(await page.inputValue('#violet-editor-end'),'16:00');
@@ -1092,6 +1092,29 @@ test('Planner 203 compact routine, edits, copy, clear and hour picker survive na
   await page.click('#violet-editor-close');
   await page.evaluate(()=>navigate(addDays(selected,1),'day'));
   assert.match(await page.locator('#agenda').innerText(),/Мой подъём/);
+  assert.deepEqual(errors,[]);
+ }finally{await context.close()}
+});
+
+test('Planner 204 free time to work updates in place, empty hours remain a list',async()=>{
+ const {page,context,errors}=await open();
+ try{
+  const row=page.locator('[data-violet-open="13"]');
+  await row.scrollIntoViewIfNeeded();
+  await page.evaluate(()=>{window.originalPaper=$('agenda');window.oldY=originalPaper.scrollTop;window.commits=0;const save=persist;persist=()=>{commits++;return save()}});
+  await row.click();
+  const field=page.locator('#violet-editor-text');
+  await field.fill('');await field.pressSequentially('работа');
+  assert.equal(await page.evaluate(()=>commits),0);
+  await page.click('#violet-editor-done');
+  assert.match(await row.textContent(),/💰 работа/);
+  assert.ok(await page.evaluate(()=>originalPaper===$('agenda')&&originalPaper.scrollTop===oldY&&commits===1));
+  page.on('dialog',d=>d.accept());await page.click('#clear-day-open');
+  assert.equal(await page.locator('.agenda-free').count(),24);
+  await page.click('[data-hour="15"]');await field.fill('Работа');
+  await page.click('#violet-editor-done');
+  assert.equal(await page.locator('.agenda-free').count(),23);
+  assert.equal(await page.locator('.violet-event-card time').textContent(),'15:00–16:00');
   assert.deepEqual(errors,[]);
  }finally{await context.close()}
 });

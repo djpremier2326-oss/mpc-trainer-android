@@ -5,7 +5,8 @@ if(await (await wishPhoto('get','check-video')).text()!=='original video bytes')
 const canvas=document.createElement('canvas');canvas.width=96;canvas.height=64;
 canvas.getContext('2d').fillRect(0,0,50,50);
 const jpeg=canvas.toDataURL('image/jpeg');
-if(!document.getElementById('agenda')&&!document.querySelector('script[src="agenda.js"]')){
+navigate(selected,'day');
+if(!window.agendaSaved){
  state.mediaFolders.push({id:'album',name:'Альбом'});
  const video=new Blob([Uint8Array.from(atob(window.testClip),x=>x.charCodeAt(0))],{type:'video/webm'});
  for(const [id,blob] of [['image',await (await fetch(jpeg)).blob()],['video',video]]){
