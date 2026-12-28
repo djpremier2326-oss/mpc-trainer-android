@@ -44,12 +44,32 @@ public class UpgradeProbe extends Instrumentation {
             }
             String script=new String(getContext().getAssets().open(phase+".js").readAllBytes(),"UTF-8");
             String clip=android.util.Base64.encodeToString(getContext().getAssets().open("probe.webm").readAllBytes(),android.util.Base64.NO_WRAP);
-            js(activity,"window.testClip='"+clip+"';true");
+            String version=activity.getPackageManager().getPackageInfo(activity.getPackageName(),0).versionName;
+            js(activity,"window.probeVersion="+version.substring(version.lastIndexOf('.')+1)+";window.testClip='"+clip+"';true");
             js(activity,"window.probeResult='pending';(async()=>{"+script+"})().then(()=>window.probeResult='PASS').catch(e=>window.probeResult=String(e));true");
             String status="";
             for(int t=0;t<160;t++){
                 Thread.sleep(250);status=js(activity,"window.probeResult");
                 if(!"\"pending\"".equals(status))break;
+            }
+            if("2.3.208".equals(version)&&"\"PASS\"".equals(status)){
+                for(String name:new String[]{"plum","silver","rhythm","violet"}){
+                    String rgb=js(activity,"renderThemePicker();document.querySelector('[data-theme-variant="+name+"]').click();getComputedStyle($('agenda-bar')).backgroundColor");
+                    String[] parts=rgb.substring(rgb.indexOf('(')+1,rgb.indexOf(')')).split(",");
+                    int expected=android.graphics.Color.rgb(Integer.parseInt(parts[0].trim()),Integer.parseInt(parts[1].trim()),Integer.parseInt(parts[2].trim()));
+                    boolean matched=false;
+                    for(int t=0;t<40&&!matched;t++){
+                        Thread.sleep(100);
+                        AtomicReference<Boolean> ok=new AtomicReference<>();
+                        runOnMainSync(()->{
+                            Window win=activity.getWindow();
+                            boolean darkIcons=(win.getDecorView().getSystemUiVisibility() & View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR)!=0;
+                            ok.set(win.getStatusBarColor()==expected&&darkIcons=="rhythm".equals(name));
+                        });
+                        matched=ok.get();
+                    }
+                    if(!matched)throw new Exception("Android status bar mismatch: "+name+" "+rgb);
+                }
             }
             result.putString("upgrade",status);
         }catch(Throwable e){result.putString("upgrade",e.toString());}

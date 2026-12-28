@@ -1239,3 +1239,23 @@ test('Planner 207 theme surfaces, controls and framed Plum dates',async()=>{
   assert.deepEqual(errors,[]);
  }finally{await context.close()}
 });
+
+test('Planner 208 Android status bar follows actual date header including icon contrast',async()=>{
+ const {page,context,errors}=await open();
+ try{
+  for(const id of ['plum','silver','indigo','aurora','graphite','rhythm','ice','violet']){
+   const checks=await page.evaluate(id=>{
+    renderThemePicker();document.querySelector('[data-theme-variant="'+id+'"]').click();
+    const check=()=>{
+     const rgb=getComputedStyle($('agenda-bar')).backgroundColor.match(/\d+/g);
+     const hex='#'+rgb.map(n=>Number(n).toString(16).padStart(2,'0')).join('');
+     return [statusColors.at(-1),{color:hex,dark:!['graphite','rhythm'].includes(id)}];
+    };
+    const first=check();navigate(selected,'calendar');navigate(selected,'day');
+    return [first,check()];
+   },id);
+   for(const [actual,expected] of checks)assert.deepEqual(actual,expected,id);
+  }
+  assert.deepEqual(errors,[]);
+ }finally{await context.close()}
+});

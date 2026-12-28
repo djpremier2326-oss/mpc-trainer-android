@@ -15,8 +15,10 @@ calendarMonthMarkup=function(month){const html=previousMonth(month),c=config();i
 const previousCalendar=renderCalendar;
 renderCalendar=function(){previousCalendar();const jump=document.querySelector('.calendar-jump');if(jump){jump.hidden=true;jump.querySelector("button")?.remove();}document.querySelector('.calendar-hint')?.remove();let bar=$('calendar-top-tools');if(!bar){bar=document.createElement('nav');bar.id='calendar-top-tools';bar.setAttribute('aria-label','Инструменты календаря');bar.innerHTML='<button type="button" id="calendar-schedule-open"><span>График</span></button><button type="button" id="calendar-today"><span>Сегодня</span></button>';document.querySelector('main').prepend(bar)}mountCalendarSwitch(bar);requestAnimationFrame(()=>{const el=$('cal-'+selected.slice(0,7));if(el)$('view').scrollTop=Math.max(0,el.offsetTop-$('view').offsetTop)})};
 function syncCalendarChrome(){
- if(tab==='day'){if(state.prefs.colorTheme==='plum'){window.AndroidFiles?.statusBarColor?.('#e8e4e5',false);return}const light=state.prefs.colorTheme==='indigo';window.AndroidFiles?.statusBarColor?.(light?'#e7eff7':'#000000',!light);return;}
- const view=$('view'),style=getComputedStyle(view);
+ // Read the rendered header after the active theme's CSS has been applied.
+ const day=tab==='day',surface=day?$('agenda-bar'):$('view');
+ if(!surface)return;
+ const style=getComputedStyle(surface);
  const source=style.backgroundColor;
  let rgb=source.match(/\d+(?:\.\d+)?/g);
  if(!rgb||rgb.length>3&&Number(rgb[3])===0){
@@ -24,14 +26,16 @@ function syncCalendarChrome(){
   rgb=getComputedStyle(fallback).color.match(/\d+/g);fallback.remove();
  }
  const color=rgb&&rgb.length>=3?'#'+rgb.slice(0,3).map(n=>Number(n).toString(16).padStart(2,'0')).join(''):'#e9ddf7';
- document.documentElement.style.setProperty('--section-bg',color);
- document.documentElement.style.setProperty('--section-ink',style.color);
+ if(!day){
+  document.documentElement.style.setProperty('--section-bg',color);
+  document.documentElement.style.setProperty('--section-ink',style.color);
+ }
  window.AndroidFiles?.statusBarColor?.(color,accentText(color)==='#ffffff');
 }
 const calendarRender=render;
 render=function(){calendarRender();syncCalendarChrome()};
 const calendarApplyTheme=applyTheme;
-applyTheme=function(){calendarApplyTheme();syncCalendarChrome()};
+applyTheme=function(){calendarApplyTheme();if(tab!=='day')syncCalendarChrome()};
 const dialog=document.createElement('dialog');dialog.id='calendar-schedule-dialog';dialog.setAttribute('aria-labelledby','calendar-schedule-title');dialog.innerHTML=`<form id="calendar-schedule-form"><div class="dialog-head"><h2 id="calendar-schedule-title">Рабочий график</h2><button type="button" id="calendar-schedule-close" aria-label="Закрыть">×</button></div><label class="field">Чередование смен<select name="pattern"><option value="2/2">2 рабочих / 2 выходных</option><option value="3/3">3 рабочих / 3 выходных</option><option value="1/3">Сутки / трое</option><option value="5/2">5 рабочих / 2 выходных</option><option value="daynight">День / ночь / 2 выходных</option><option value="custom">Свой график</option></select></label><div id="calendar-custom-cycle"><label class="field">Рабочих дней подряд<input name="work" type="number" min="1" max="31" value="2" required></label><label class="field">Выходных подряд<input name="off" type="number" min="1" max="31" value="2" required></label></div><label class="field">Первый день цикла<input name="start" type="date" required></label><p class="dialog-note" id="calendar-cycle-help">Укажи первый рабочий день. Цикл повторяется в обе стороны от этой даты.</p><div class="calendar-shift-colors">${Object.entries(labels).map(([k,v])=>`<label class="field" data-shift-color="${k}">${v}<input name="${k}Color" type="color"></label>`).join('')}</div><p class="dialog-note">Ручной цвет дня сохраняется. На таком дне смена показана цветной полоской и подписью.</p><p id="calendar-schedule-error" role="alert" hidden>Не удалось сохранить график. Освободи место на устройстве и попробуй снова.</p><button type="submit" class="btn calendar-save">Сохранить график</button><button type="button" id="calendar-schedule-remove" class="btn danger">Убрать график</button></form>`;document.body.appendChild(dialog);
 const form=$('calendar-schedule-form');
 function fields(){const mode=form.elements.pattern.value;$('calendar-custom-cycle').hidden=mode!=='custom';for(const k of Object.keys(labels))dialog.querySelector(`[data-shift-color="${k}"]`).hidden=mode==='daynight'?k==='work':k==='day'||k==='night';$('calendar-cycle-help').textContent=mode==='daynight'?'Укажи первую дневную смену. Затем идут ночь и два выходных.':'Укажи первый рабочий день. Цикл повторяется в обе стороны от этой даты.'}
