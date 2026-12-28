@@ -65,6 +65,29 @@ changes.forEach(([r])=>r.time=start);
 if(!persist()){rows[index]=before;changes.forEach(([r,time])=>r.time=time);error.textContent=$('save-state').textContent;error.hidden=false;return}
 violetCloseEditor();window.agendaSaved(index,row,sameTime)''')
         assert 'window.agendaSaved(index,row,sameTime)' in html and 'sameTime=!!row.text.trim()' in html
+        # Handle a successful palette edit once, without rebuilding the day.
+        repaint="if(b.dataset.pickColor){setTimeout(()=>{if(state.prefs?.design==='ice'&&tab==='day')render()},0)}"
+        close="$('color-dialog').close();if(state.prefs.design==='ice')refreshIceRows()"
+        assert html.count(repaint)==1 and html.count(close)==1
+        html=html.replace(repaint,'').replace(close,"$('color-dialog').close();if(state.prefs.design==='ice'&&!window.agendaPaint(colorIndex,d.pickColor))refreshIceRows()")
+        # Keep the existing theme previews. Only the selection changes.
+        theme="applyTheme();persist();render();renderThemeVariants();toast('Тема применена',600)"
+        assert html.count(theme)==1
+        html=html.replace("if(!b||b.dataset.themeVariant==='blueberry')return;", """if(!b||b.dataset.themeVariant==='blueberry'||b.getAttribute('aria-pressed')==='true')return;
+const previous={variant:state.prefs.variant,colorTheme:state.prefs.colorTheme},scroll=$('agenda')?.scrollTop;""")
+        html=html.replace(theme,"""if(!persist()){Object.assign(state.prefs,previous);toast($('save-state').textContent);return}
+applyTheme();render();
+if(scroll!=null&&$('agenda'))$('agenda').scrollTop=scroll;
+for(const item of document.querySelectorAll('#theme-variants [data-theme-variant]')){
+ const active=item===b;
+ item.setAttribute('aria-pressed',String(active));
+ item.querySelector('span').textContent=item.querySelector('img').alt+(active?' · выбрана':'');
+}
+toast('Тема применена',600)""")
+        # Reset the drag transform as well as the open class when closing a row.
+        drag="if(el!==except)el.classList.remove('revealed')"
+        assert drag in html
+        html=html.replace(drag,"if(el!==except){el.classList.remove('revealed');el.querySelector('.violet-event-card').style.removeProperty('transform')}")
         page.write_text(html)
         destination.mkdir(parents=True,exist_ok=True)
         for child in destination.iterdir():

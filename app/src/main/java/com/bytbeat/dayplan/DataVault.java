@@ -21,7 +21,7 @@ final class DataVault {
     private boolean entryOpen;
     private boolean finishing;
     private File restoreDir;
-    private String error="";
+    private volatile String error="";
     DataVault(Context context){this(context,new VaultCrypto(context));}
     DataVault(Context context,VaultCrypto crypto){this.context=context;this.crypto=crypto;dir=new File(context.getFilesDir(),"data-vault-v1");dir.mkdirs();}
     static boolean valid(String text){try{JSONObject j=new JSONObject(text);return j.optInt("version")==1&&j.opt("days") instanceof JSONObject;}catch(Exception e){return false;}}
@@ -30,14 +30,23 @@ final class DataVault {
         AtomicFile atomic=new AtomicFile(file);FileOutputStream out=null;
         try{out=atomic.startWrite();crypto.seal(new ByteArrayInputStream(value.getBytes(StandardCharsets.UTF_8)),out,false);atomic.finishWrite(out);if(!value.equals(read(file)))throw new IOException("Запись не прошла проверку");}catch(Exception e){atomic.failWrite(out);throw new IOException("Не сохранена защищённая запись",e);}
     }
-    synchronized String candidates(){JSONArray a=new JSONArray();for(String name:new String[]{"state.json","previous.json"})try{String s=read(new File(dir,name));a.put(valid(s)?s:JSONObject.NULL);}catch(Exception ignored){a.put(JSONObject.NULL);}return a.toString();}
-    synchronized boolean compareSave(String expected,String value){
+    // Only the JSON mirror uses this lock. The archive monitor may be held
+    // for minutes during verification and encryption of large videos.
+    private final Object stateLock=new Object();
+    String candidates(){synchronized(stateLock){JSONArray a=new JSONArray();for(String name:new String[]{"state.json","previous.json"})try{String s=read(new File(dir,name));a.put(valid(s)?s:JSONObject.NULL);}catch(Exception ignored){a.put(JSONObject.NULL);}return a.toString();}}
+    boolean compareSave(String expected,String value){
+        synchronized(stateLock){return compareAndCommit(expected,value);}
+    }
+    private boolean compareAndCommit(String expected,String value){
         if(expected!=null&&expected.isEmpty())expected=null;
         String current=null;try{String raw=read(new File(dir,"state.json"));if(valid(raw))current=raw;}catch(IOException ignored){}
         if(!Objects.equals(expected,current)){error="Устаревшая копия экрана не может заменить новые данные";return false;}
         return commitState(value,current);
     }
-    synchronized boolean save(String value){
+    boolean save(String value){
+        synchronized(stateLock){return saveUnconditionally(value);}
+    }
+    private boolean saveUnconditionally(String value){
         String old=null;
         try{old=read(new File(dir,"state.json"));}catch(IOException ignored){}
         return commitState(value,valid(old)?old:null);
@@ -100,7 +109,7 @@ final class DataVault {
         }if(!manifest)throw new IOException("В копии нет описания");
     }
     static void copy(InputStream in,OutputStream out)throws IOException{byte[] b=new byte[65536];int n;while((n=in.read(b))!=-1)out.write(b,0,n);}
-    synchronized String status(){try{return new JSONObject().put("localAt",context.getSharedPreferences("vault",0).getLong("localAt",0)).put("mediaCount",context.getSharedPreferences("vault",0).getInt("mediaCount",0)).put("notesCount",context.getSharedPreferences("vault",0).getInt("notesCount",0)).put("error",error).toString();}catch(Exception e){return "{}";}}
+    String status(){try{return new JSONObject().put("localAt",context.getSharedPreferences("vault",0).getLong("localAt",0)).put("mediaCount",context.getSharedPreferences("vault",0).getInt("mediaCount",0)).put("notesCount",context.getSharedPreferences("vault",0).getInt("notesCount",0)).put("error",error).toString();}catch(Exception e){return "{}";}}
     File prepareExport(File snapshot,char[] password)throws Exception{
         File plain=new File(dir,"export-"+UUID.randomUUID()+".tmp"),portable=new File(dir,"export-"+UUID.randomUUID()+".bdvault");boolean success=false;
         try{

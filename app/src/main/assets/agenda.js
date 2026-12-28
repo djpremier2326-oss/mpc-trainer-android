@@ -61,6 +61,35 @@ violetOpenEditor=function(index=null,hour){
  };
 };
 const labelFor=text=>[icon(text),text].filter(Boolean).join(' ');
+// A slow save can leave taps queued over the toolbar behind a closed dialog.
+let protectUntil=0;
+function protectActions(){protectUntil=performance.now()+800}
+for(const id of ['color-dialog','day-color-dialog','settings']){
+ $(id).addEventListener('close',protectActions);
+}
+function protectDestructiveTap(event){
+ if(!event.target.closest('#clear-day-open,#clear-day,[data-violet-delete]'))return;
+ const open=document.querySelector('#agenda .violet-event-wrap.revealed');
+ if(performance.now()<protectUntil||event.timeStamp<protectUntil||
+    (open&&event.target.closest('#clear-day-open'))){
+  event.preventDefault();event.stopImmediatePropagation();
+  if(open)violetCloseSwipes();
+ }
+}
+document.addEventListener('pointerdown',protectDestructiveTap,true);
+document.addEventListener('click',protectDestructiveTap,true);
+window.agendaPaint=(index,key)=>{
+ protectActions();
+ const wrap=document.querySelector('#agenda [data-violet-wrap="'+index+'"]');
+ if(!wrap)return false;
+ const card=wrap.querySelector('.violet-event-card');
+ wrap.style.cssText=iceRowStyle(key);
+ card.classList.toggle('plain',key==='none');
+ card.classList.toggle('is-black',key==='black');
+ wrap.querySelector('.violet-action-dot').style.background=iceColor(key)[1];
+ violetCloseSwipes();
+ return true;
+};
 window.agendaSaved=(index,row,sameTime)=>{
  const label=document.querySelector('[data-violet-open="'+index+'"] .agenda-label');
  if(sameTime&&label){label.textContent=labelFor(row.text);return}

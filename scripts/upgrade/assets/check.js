@@ -6,7 +6,7 @@ const canvas=document.createElement('canvas');canvas.width=96;canvas.height=64;
 canvas.getContext('2d').fillRect(0,0,50,50);
 const jpeg=canvas.toDataURL('image/jpeg');
 navigate(selected,'day');
-if(!window.agendaSaved){
+if(!window.agendaPaint){
  state.mediaFolders.push({id:'album',name:'Альбом'});
  const video=new Blob([Uint8Array.from(atob(window.testClip),x=>x.charCodeAt(0))],{type:'video/webm'});
  for(const [id,blob] of [['image',await (await fetch(jpeg)).blob()],['video',video]]){
@@ -31,4 +31,18 @@ if(!window.agendaSaved){
  if(rows.length!==2||await wishAsDataUrl(rows.find(r=>r.id==='image').blob)!==jpeg)throw Error('JPEG mismatch');
  if((await wishAsDataUrl(rows.find(r=>r.id==='video').blob)).split(',')[1]!==window.testClip)throw Error('Video mismatch');
  if(state.notes[0].title!=='Свежее название'||(await mediaQuery('probe')).length!==1)throw Error('Unexpected rollback');
+}
+if(window.agendaPaint){
+ navigate('2026-10-11','day');
+ const paper=$('agenda');
+ document.querySelector('[data-color-open="13"]').click();
+ document.querySelector('[data-pick-color="green"]').click();
+ $('clear-day-open').click();
+ await new Promise(resolve=>setTimeout(resolve,150));
+ if(paper!==$('agenda')||slots()[13].color!=='green'||slots()[13].text!=='Проверка')throw Error('Task color failed');
+ renderThemePicker();
+ for(const id of ['silver','violet','silver']){
+  document.querySelector('[data-theme-variant="'+id+'"]').click();
+  if((state.prefs.colorTheme||state.prefs.variant)!==id||slots()[13].color!=='green')throw Error('Theme lost task color');
+ }
 }

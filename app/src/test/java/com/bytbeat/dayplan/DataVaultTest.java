@@ -12,6 +12,7 @@ import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Arrays;
+import java.util.concurrent.*;
 import org.json.*;
 import static org.junit.Assert.*;
 @RunWith(RobolectricTestRunner.class)
@@ -21,6 +22,24 @@ public class DataVaultTest {
  private final String one="{\"version\":1,\"days\":{},\"secret\":\"PRIVATE-NOTE-DO-NOT-EXPOSE\"}";
  @Before public void setup(){context=RuntimeEnvironment.getApplication();context.getSharedPreferences("vault",0).edit().clear().commit();context.getSharedPreferences("vault-crypto",0).edit().clear().commit();delete(new File(context.getFilesDir(),"data-vault-v1"));crypto=new VaultCrypto(context,new SecretKeySpec(new byte[32],"AES"));vault=new DataVault(context,crypto);}
  private static void delete(File f){File[] children=f.listFiles();if(children!=null)for(File x:children)delete(x);f.delete();}
+ @Test public void appearanceAndTaskEditsNeverWaitForArchiveMonitor()throws Exception{
+  assertTrue(vault.save(one));
+  ExecutorService worker=Executors.newSingleThreadExecutor();
+  try{
+   // Simulate the monitor held by finish() throughout a large media archive.
+   synchronized(vault){
+    Future<String> edit=worker.submit(()->{
+     String green=one.replace("PRIVATE-NOTE","GREEN");
+     String theme=green.replace("GREEN","SILVER");
+     assertTrue(vault.compareSave(one,green));
+     assertTrue(vault.compareSave(green,theme));
+     assertFalse(vault.compareSave(one,one));
+     return new JSONArray(vault.candidates()).getString(0);
+    });
+    assertEquals(one.replace("PRIVATE-NOTE","SILVER"),edit.get(5,TimeUnit.SECONDS));
+   }
+  }finally{worker.shutdownNow();}
+ }
  @Test public void staleScreenCannotOverwriteNewFavoriteCards()throws Exception{
   assertTrue(vault.compareSave(null,one));String newer=one.replace("PRIVATE-NOTE","NEW-PHOTO");
   assertTrue(vault.compareSave(one,newer));assertFalse(vault.compareSave(one,one));

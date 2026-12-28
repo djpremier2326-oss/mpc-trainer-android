@@ -1122,3 +1122,35 @@ test('Planner 204 free time to work updates in place, empty hours remain a list'
   assert.deepEqual(errors,[]);
  }finally{await context.close()}
 });
+
+test('Planner 205 green task and theme changes keep selection, position and data',async()=>{
+ const {page,context,errors}=await open();
+ try{
+  await page.evaluate(()=>{
+   window.paperBefore=$('agenda');paperBefore.scrollTop=325;
+   window.workBefore=document.querySelector('[data-violet-open="4"]');
+   workBefore.style.transform='translateX(-168px)';
+   workBefore.parentElement.classList.add('revealed');
+   document.querySelector('[data-color-open="4"]').click();
+  });
+  await page.locator('[data-pick-color="green"]').tap({timeout:15000});
+  const dialogs=[];
+  page.on('dialog',d=>{dialogs.push(d.message());d.dismiss()});
+  await page.tap('#clear-day-open');
+  assert.deepEqual(dialogs,[]);
+  assert.equal(await page.evaluate(()=>workBefore.style.transform),'');
+  assert.ok(await page.evaluate(()=>paperBefore===$('agenda')&&workBefore.isConnected&&slots()[4].color==='green'));
+  assert.equal(await page.evaluate(()=>getComputedStyle(workBefore).backgroundColor),'rgb(178, 245, 34)');
+  await page.evaluate(()=>{renderThemePicker();window.thumb=document.querySelector('[data-theme-variant=silver] img')});
+  for(const name of ['silver','rhythm','violet','silver']){
+   const result=await page.evaluate(name=>{
+    document.querySelector('[data-theme-variant="'+name+'"]').click();
+    return [document.body.dataset.colorTheme||document.body.dataset.variant,thumb.isConnected,document.querySelector('[data-theme-variant][aria-pressed=true]').dataset.themeVariant,$('agenda').scrollTop];
+   },name);
+   assert.deepEqual(result,[name,true,name,325]);
+  }
+  await page.reload();await page.waitForSelector('#agenda');
+  assert.deepEqual(await page.evaluate(()=>[slots()[4].color,slots()[4].text,state.prefs.colorTheme]),['green','Работа','silver']);
+  assert.deepEqual(errors,[]);
+ }finally{await context.close()}
+});
