@@ -1321,3 +1321,34 @@ test('Planner 209 equal calendar buttons and long names across themes',async()=>
   assert.deepEqual(errors,[]);
  }finally{await context.close()}
 });
+
+test('Planner 210 recover only the selected empty day, deduplicate history, keep other calendars and ignore theme writes',async()=>{
+ const {page,context,errors}=await open();
+ try{
+  await page.evaluate(()=>{
+   const date=iso(),next=addDays(date,1);
+   ensureHourlyDay(next)[9].text='Завтра';
+   state.hourlyDays[date]=blankHourlyRows();persist();render();
+   const saved=blankHourlyRows();Object.assign(saved[5],{text:'Работа',time:'09:15',endTime:'12:00'});
+   const colors=Array(24).fill('none');colors[5]='green';
+   const entries=[{id:'main',name:'Основной',rows:saved,colors}];
+   AndroidFiles.dayHistory=(token,d,full,offset)=>setTimeout(()=>dayHistoryReady(token,JSON.stringify({results:full?[{time:Date.now(),entries},{time:Date.now(),entries}]:[],failed:0,total:1,next:1})),10);
+  });
+  await page.tap('#day-find');await page.tap('.history-more');
+  await page.waitForSelector('#day-history details button');
+  assert.equal(await page.locator('#day-history details').count(),1);
+  assert.equal(await page.evaluate(()=>occupied(selected)),0);
+  page.once('dialog',d=>d.dismiss());await page.tap('#day-history details button');
+  assert.equal(await page.evaluate(()=>occupied(selected)),0);
+  page.once('dialog',d=>d.accept());await page.tap('#day-history details button');
+  assert.deepEqual(await page.evaluate(()=>[slots()[5].text,slots()[5].time,slots()[5].endTime,slots()[5].color,slots(addDays(selected,1))[9].text]),['Работа','09:15','12:00','green','Завтра']);
+  assert.ok(await page.evaluate(()=>{
+   const before=localStorage.getItem(KEY);renderThemePicker();
+   for(const id of ['plum','silver','ice','rhythm','graphite','indigo','aurora','violet'])document.querySelector('[data-theme-variant="'+id+'"]').click();
+   return before===localStorage.getItem(KEY)&&slots()[5].text==='Работа';
+  }));
+  await page.reload();await page.waitForSelector('#agenda');
+  assert.equal(await page.evaluate(()=>slots()[5].text),'Работа');
+  assert.deepEqual(errors,[]);
+ }finally{await context.close()}
+});

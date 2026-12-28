@@ -22,6 +22,23 @@ public class DataVaultTest {
  private final String one="{\"version\":1,\"days\":{},\"secret\":\"PRIVATE-NOTE-DO-NOT-EXPOSE\"}";
  @Before public void setup(){context=RuntimeEnvironment.getApplication();context.getSharedPreferences("vault",0).edit().clear().commit();context.getSharedPreferences("vault-crypto",0).edit().clear().commit();delete(new File(context.getFilesDir(),"data-vault-v1"));crypto=new VaultCrypto(context,new SecretKeySpec(new byte[32],"AES"));vault=new DataVault(context,crypto);}
  private static void delete(File f){File[] children=f.listFiles();if(children!=null)for(File x:children)delete(x);f.delete();}
+ @Test public void searchReadsPriorAndArchivedDayWithoutChangingCurrentRecords()throws Exception{
+  String date="2026-10-11";
+  JSONObject previous=new JSONObject(one).put("hourlyDays",new JSONObject().put(date,new JSONArray().put(new JSONObject().put("text","ORIGINAL"))));
+  assertTrue(vault.save(previous.toString()));
+  assertTrue(vault.save(one));
+  assertTrue(vault.save(one.replace("PRIVATE","CHANGED")));
+  String result=vault.dayHistory(date,false,0);
+  assertTrue(result.contains("ORIGINAL"));
+  assertFalse(result.contains("PRIVATE"));
+  assertFalse(vault.dayHistory("2026-10-12",false,0).contains("ORIGINAL"));
+  String manifest=new JSONObject().put("format","black-deeds-vault-1").put("state",previous).put("media",new JSONArray()).put("wishes",new JSONArray()).toString();
+  assertTrue(vault.begin());assertTrue(vault.entry("manifest.json"));
+  assertTrue(vault.chunk(Base64.encodeToString(manifest.getBytes(StandardCharsets.UTF_8),Base64.NO_WRAP)));
+  assertTrue(vault.endEntry());vault.finish();
+  assertTrue(vault.dayHistory(date,true,0).contains("ORIGINAL"));
+  assertEquals(one.replace("PRIVATE","CHANGED"),new JSONArray(vault.candidates()).getString(0));
+ }
  @Test public void appearanceAndTaskEditsNeverWaitForArchiveMonitor()throws Exception{
   assertTrue(vault.save(one));
   ExecutorService worker=Executors.newSingleThreadExecutor();

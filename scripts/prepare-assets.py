@@ -49,7 +49,7 @@ def prepare():
         assert html.count(startup)==1, 'Planner startup insertion marker missing'
         # Install section renderers before the very first render, including when
         # Calendar is the first menu item. No legacy controls may reach appReady.
-        html=html.replace(startup,'initializeExtras();\n</script><script src="photos-section.js"></script><script src="calendar-tools.js"></script><script src="calendar-icon-library.js"></script><script src="calendar-day-settings.js"></script><script src="more-menu.js"></script><script src="agenda.js"></script><script src="home-date-strip.js"></script><script src="calendar-photos.js"></script><script src="note-albums.js"></script><script src="section-controls.js"></script><script src="header-artworks.js"></script><script src="header-gallery.js"></script><script src="album-gallery.js"></script><script src="hidden-album.js"></script><script src="betting.js"></script><script>\ntab=state.prefs.mainMenu[0];')
+        html=html.replace(startup,'initializeExtras();\n</script><script src="photos-section.js"></script><script src="calendar-tools.js"></script><script src="calendar-icon-library.js"></script><script src="calendar-day-settings.js"></script><script src="more-menu.js"></script><script src="day-history.js"></script><script src="agenda.js"></script><script src="home-date-strip.js"></script><script src="calendar-photos.js"></script><script src="note-albums.js"></script><script src="section-controls.js"></script><script src="header-artworks.js"></script><script src="header-gallery.js"></script><script src="album-gallery.js"></script><script src="hidden-album.js"></script><script src="betting.js"></script><script>\ntab=state.prefs.mainMenu[0];')
         html=html.replace('</head>','<link rel="stylesheet" href="calendar-tools.css"><link rel="stylesheet" href="navigation-overlay.css"><link rel="stylesheet" href="calendar-day-settings.css"><link rel="stylesheet" href="more-menu.css"><link rel="stylesheet" href="home-date-strip.css"><link rel="stylesheet" href="calendar-photos.css"><link rel="stylesheet" href="note-albums.css"><link rel="stylesheet" href="section-controls.css"><link rel="stylesheet" href="header-gallery.css"><link rel="stylesheet" href="theme-consistency.css"><link rel="stylesheet" href="album-gallery.css"><link rel="stylesheet" href="photos-section.css"><link rel="stylesheet" href="betting.css"><script src="calendar-switch.js"></script><script src="betting-core.js"></script></head>')
         html=html.replace('</body>','<script src="navigation-overlay.js"></script></body>')
         html=html.replace('</body>','<script src="album-recovery.js"></script><script src="data-protection.js"></script><script src="favorites-batch.js"></script><script src="photo-export.js"></script><script src="runtime-place.js"></script><link rel="stylesheet" href="agenda.css"></body>')
@@ -75,7 +75,8 @@ violetCloseEditor();window.agendaSaved(index,row,sameTime)''')
         assert html.count(theme)==1
         html=html.replace("if(!b||b.dataset.themeVariant==='blueberry')return;", """if(!b||b.dataset.themeVariant==='blueberry'||b.getAttribute('aria-pressed')==='true')return;
 const previous={variant:state.prefs.variant,colorTheme:state.prefs.colorTheme},scroll=$('agenda')?.scrollTop;""")
-        html=html.replace(theme,"""if(!persist()){Object.assign(state.prefs,previous);toast($('save-state').textContent);return}
+        html=html.replace(theme,"""try{localStorage.setItem('planner-theme-choice',b.dataset.themeVariant)}
+catch{Object.assign(state.prefs,previous);toast('Не удалось сохранить тему');return}
 applyTheme();render();
 if(scroll!=null&&$('agenda'))$('agenda').scrollTop=scroll;
 for(const item of document.querySelectorAll('#theme-variants [data-theme-variant]')){
@@ -88,6 +89,13 @@ toast('Тема применена',600)""")
         drag="if(el!==except)el.classList.remove('revealed')"
         assert drag in html
         html=html.replace(drag,"if(el!==except){el.classList.remove('revealed');el.querySelector('.violet-event-card').style.removeProperty('transform')}")
+        html=html.replace('const old=state.prefs||{};if(FRIEND_SHIFT', '''const old=state.prefs||{};
+if(window.__plannerBooting)try{
+ const choice=localStorage.getItem('planner-theme-choice');
+ if(['silver','indigo','plum','aurora'].includes(choice)){old.variant='violet';old.colorTheme=choice}
+ else if(['ice','violet','graphite','rhythm'].includes(choice)){old.variant=choice;delete old.colorTheme}
+}catch{}
+if(FRIEND_SHIFT''')
         page.write_text(html)
         destination.mkdir(parents=True,exist_ok=True)
         for child in destination.iterdir():

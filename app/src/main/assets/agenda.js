@@ -179,6 +179,7 @@ renderVioletTimelineDay=function(){
  bar.style.background=week.backgroundColor;bar.style.color=week.color;
  const wraps=[...paper.querySelectorAll('.violet-event-wrap')],rows=slots();
  paper.id='agenda';paper.replaceChildren(...wraps);
+ window.mountDayHistory(tools,!wraps.length);
  for(const wrap of wraps){
   const r=rows[wrap.dataset.violetWrap],card=wrap.querySelector('.violet-event-card');
   if(!r.color||r.color==='none')card.classList.add('plain');

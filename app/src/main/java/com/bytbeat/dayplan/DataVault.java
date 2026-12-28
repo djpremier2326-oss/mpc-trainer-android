@@ -4,6 +4,7 @@ import android.content.Context;
 import android.util.AtomicFile;
 import android.util.Base64;
 import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
@@ -33,6 +34,23 @@ final class DataVault {
     // Only the JSON mirror uses this lock. The archive monitor may be held
     // for minutes during verification and encryption of large videos.
     private final Object stateLock=new Object();
+    // Before the first save by an upgraded APK, retain both encrypted mirrors.
+    private void protectUpgrade()throws IOException{
+        File folder=new File(dir,"upgrades");
+        folder.mkdirs();
+        File done=new File(folder,BuildConfig.VERSION_CODE+".done");
+        if(done.exists())return;
+        for(String name:new String[]{"state.json","previous.json"}){
+            File src=new File(dir,name),dest=new File(folder,BuildConfig.VERSION_CODE+"-"+name);
+            if(!src.isFile()||dest.exists())continue;
+            // Retain the exact encrypted bytes even if an old mirror is unreadable.
+            AtomicFile copy=new AtomicFile(dest);
+            FileOutputStream out=copy.startWrite();
+            try{out.write(new AtomicFile(src).readFully());copy.finishWrite(out);}
+            catch(IOException e){copy.failWrite(out);throw e;}
+        }
+        if(!done.createNewFile()&&!done.exists())throw new IOException();
+    }
     String candidates(){synchronized(stateLock){JSONArray a=new JSONArray();for(String name:new String[]{"state.json","previous.json"})try{String s=read(new File(dir,name));a.put(valid(s)?s:JSONObject.NULL);}catch(Exception ignored){a.put(JSONObject.NULL);}return a.toString();}}
     boolean compareSave(String expected,String value){
         synchronized(stateLock){return compareAndCommit(expected,value);}
@@ -56,6 +74,7 @@ final class DataVault {
         try{
             File current=new File(dir,"state.json");
             if(value.equals(old)){error="";return true;}
+            if(old!=null)protectUpgrade();
             if(old!=null){
                 atomic(new File(dir,"previous.json"),old);
                 // Keep an immutable checkpoint of the first state in each hour.
@@ -64,6 +83,79 @@ final class DataVault {
             }
             atomic(current,value);error="";return true;
         }catch(Exception e){error="Не удалось сохранить независимую копию: "+e.getMessage();return false;}
+    }
+    // Return only one day's rows, never notes, attachments or an entire backup.
+    private static void collectDay(JSONArray out,JSONObject calendar,String date,boolean active)throws JSONException{
+        for(String key:new String[]{"hourlyDays","days"}){
+            JSONObject days=calendar.optJSONObject(key);
+            JSONArray rows=days==null?null:days.optJSONArray(date);
+            if(rows==null)continue;
+            boolean found=false;
+            for(int i=0;i<rows.length();i++)if(!rows.getJSONObject(i).optString("text","").trim().isEmpty()){found=true;break;}
+            if(!found)continue;
+            JSONObject marks=calendar.optJSONObject("iceMarks");
+            JSONObject colors=marks==null?null:marks.optJSONObject("slots");
+            out.put(new JSONObject().put("id",calendar.optString(active?"calendarId":"id","main"))
+              .put("name",calendar.optString(active?"calendarName":"name","Основной"))
+              .put("rows",rows).put("colors",colors==null?null:colors.optJSONArray(date)));
+            break;
+        }
+    }
+    private JSONObject archivedState(File file)throws Exception{
+        File temp=File.createTempFile("agenda-", ".zip",context.getCacheDir());
+        try{
+            try(InputStream in=new FileInputStream(file);OutputStream out=new FileOutputStream(temp)){
+                crypto.open(in,out,null);
+            }
+            try(ZipFile archive=new ZipFile(temp,ZipFile.OPEN_READ|ZipFile.OPEN_DELETE)){
+                ZipEntry entry=archive.getEntry("manifest.json");
+                if(entry==null||entry.getSize()<0||entry.getSize()>50000000)throw new IOException();
+                try(InputStream in=archive.getInputStream(entry);ByteArrayOutputStream text=new ByteArrayOutputStream()){
+                    copy(in,text);
+                    JSONObject manifest=new JSONObject(text.toString("UTF-8"));
+                    if(!"black-deeds-vault-1".equals(manifest.optString("format")))throw new IOException();
+                    return manifest.getJSONObject("state");
+                }
+            }
+        }finally{temp.delete();}
+    }
+    String dayHistory(String date,boolean full,int offset)throws Exception{
+        if(date==null||!date.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}")||offset<0)throw new IOException();
+        List<File> files=new ArrayList<>();
+        if(full)Collections.addAll(files,snapshots());
+        else{
+            File previous=new File(dir,"previous.json");
+            if(previous.isFile())files.add(previous);
+            File[] upgrades=new File(dir,"upgrades").listFiles((d,n)->n.endsWith(".json"));
+            if(upgrades!=null){
+                Arrays.sort(upgrades,(x,y)->Long.compare(y.lastModified(),x.lastModified()));
+                Collections.addAll(files,upgrades);
+            }
+            File[] hourly=new File(dir,"history").listFiles((d,n)->n.matches("[0-9]+[.]json"));
+            if(hourly!=null){
+                Arrays.sort(hourly,(x,y)->Long.compare(y.lastModified(),x.lastModified()));
+                Collections.addAll(files,hourly);
+            }
+        }
+        JSONArray result=new JSONArray();int failed=0;
+        int limit=Math.min(files.size(),offset+(full?1:6));
+        for(int i=offset;i<limit;i++){
+            File file=files.get(i);
+            try{
+                JSONObject saved;
+                if(full)saved=archivedState(file);
+                else if(file.getName().equals("previous.json")){
+                    synchronized(stateLock){saved=new JSONObject(read(file));}
+                }else saved=new JSONObject(read(file));
+                JSONArray entries=new JSONArray();
+                collectDay(entries,saved,date,true);
+                JSONArray others=saved.optJSONArray("otherCalendars");
+                if(others!=null)for(int k=0;k<others.length();k++)collectDay(entries,others.getJSONObject(k),date,false);
+                if(entries.length()>0)result.put(new JSONObject().put("time",file.lastModified()).put("entries",entries));
+            }catch(Exception e){failed++;}
+        }
+        return new JSONObject().put("results",result).put("failed",failed).put("next",limit)
+           .put("total",files.size()).toString();
     }
     synchronized boolean begin(){
         if(zip!=null||finishing)return false;

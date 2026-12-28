@@ -6,7 +6,7 @@ const canvas=document.createElement('canvas');canvas.width=96;canvas.height=64;
 canvas.getContext('2d').fillRect(0,0,50,50);
 const jpeg=canvas.toDataURL('image/jpeg');
 navigate(selected,'day');
-if(window.probeVersion===208){
+if(window.probeVersion===209){
  state.mediaFolders.push({id:'album',name:'Альбом'});
  const video=new Blob([Uint8Array.from(atob(window.testClip),x=>x.charCodeAt(0))],{type:'video/webm'});
  for(const [id,blob] of [['image',await (await fetch(jpeg)).blob()],['video',video]]){
@@ -46,7 +46,7 @@ if(window.agendaPaint){
   if((state.prefs.colorTheme||state.prefs.variant)!==id||slots()[13].color!=='green')throw Error('Theme lost task color');
  }
 }
-if(window.probeVersion===209){
+if(window.probeVersion>=209){
  navigate(selected,'calendar');
  const click=s=>document.querySelector(s).click();
  const submit=name=>{$('cal-name').value=name;click('#calendar-list [type=submit]')};
@@ -58,4 +58,21 @@ if(window.probeVersion===209){
  click('#calendar-switch');click('.cal-remove');click('.cal-danger');
  if(state.calendarId!=='main'||state.otherCalendars.length||slots('2026-10-11')[13].text!=='Проверка')throw Error('Calendar delete');
  navigate(selected,'day');
+}
+if(window.probeVersion===210){
+ const date='2026-10-11';
+ if((await mediaQuery('album')).length!==2||await (await wishPhoto('get','check-video')).text()!=='original video bytes'||state.notes[0].title!=='Свежее название')throw Error('Media or note missing after theme change');
+
+ navigate(date,'day');
+ // Only in the isolated emulator: move the seeded day out of the active store.
+ state.hourlyDays[date]=blankHourlyRows();
+ if(!persist())throw Error('Test setup failed');
+ render();
+ $('day-find').click();
+ for(let i=0;i<200&&!document.querySelector('#day-history details button');i++)await new Promise(r=>setTimeout(r,60));
+ const restore=document.querySelector('#day-history details button');
+ if(!restore)throw Error('Missing prior schedule');
+ const confirmOld=window.confirm;
+ try{window.confirm=()=>true;restore.click()}finally{window.confirm=confirmOld}
+ if(slots(date)[13].text!=='Проверка'||state.notes[0].title!=='Свежее название')throw Error('Selective recovery failed');
 }

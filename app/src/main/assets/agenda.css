@@ -132,3 +132,16 @@ body[data-color-theme=aurora] #view #calendar-stream .cal-cell[data-day-color=no
 body[data-color-theme=silver] #view #calendar-stream .cal-cell.outside[data-day-color=none]:not(.has-work-shift) :is(.calendar-cell-top,.calendar-date-number,.cal-count){color:#75839a!important}
 body[data-color-theme=plum] #view #calendar-stream .cal-cell.has-work-shift[data-day-color=none] :is(.calendar-cell-top,.calendar-date-number,.cal-count,.calendar-day-text){color:inherit!important}
 body[data-color-theme=plum] #view #calendar-stream .cal-cell.today:not(.outside)[data-date] .calendar-cell-top .calendar-date-number{color:#fff!important}
+#view #agenda-bar{display:grid;grid-template-columns:1fr;gap:2px;justify-items:center}
+#view #agenda-bar>span{width:100%}
+#view #day-source{color:inherit;background:transparent;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:90%;font:inherit;font-size:12px;padding:3px 10px;border:none}
+#view #day-find{background:var(--u-track,#111113);color:var(--u-ink,#fff);border:none;border-bottom:1px solid var(--u-line,#333);padding:10px;font-size:14px;font-weight:650}
+#day-history{width:min(420px,94vw);max-height:86dvh;overflow:auto;background:var(--surface)!important;color:var(--text)!important;padding:16px;border:1px solid var(--border);border-radius:20px}
+#day-history header{display:flex;align-items:center;justify-content:space-between;font-size:18px}
+#day-history button{min-height:44px;background:var(--accent)!important;color:var(--on-accent)!important;border:0;border-radius:12px;padding:8px 12px;width:100%;font-size:14px;overflow-wrap:anywhere}
+#day-history header button{width:44px;font-size:21px}
+#day-history details{border:1px solid var(--border);border-radius:12px;padding:8px 12px;margin:10px 0}
+#day-history summary{padding:8px 0;font-weight:650;cursor:pointer}
+#day-history details div{font-size:14px;padding:7px 0;border-top:1px solid var(--border);font-variant-numeric:tabular-nums}
+#day-history p,#day-history details{overflow-wrap:anywhere}
+#day-history [hidden]{display:none!important}

@@ -28,7 +28,7 @@ async function writeEntry(name,blob){
 function assertCurrentSnapshot(){if(native.vaultCompareSaveState&&native.vaultStates){const latest=JSON.parse(native.vaultStates())[0]||null;if(latest!==(window.__plannerPersistedBase||null))throw Error('Открыта устаревшая копия экрана. Новые данные и прежние резервные копии сохранены')}}
 async function checkpoint(force=false,allowReduction=false){
  if(force&&!flushNote())throw Error('Не удалось сохранить заметку');
- if(!force&&(document.getElementById('album-search')?.open||document.body.classList.contains('violet-editor-open'))){dirty();return false}
+ if(!force&&(document.getElementById('day-history')?.open||document.getElementById('album-search')?.open||document.body.classList.contains('violet-editor-open'))){dirty();return false}
  if(!force&&pendingNote){dirty();return false}
  if(window.__vaultStorageRecovered)throw Error('Записи восстановлены из защиты. Сначала восстанови полную копию с фото и видео: автокопирование приостановлено, чтобы не заменить прежние файлы');
  if(!force&&lastCompleted===revision)return true;

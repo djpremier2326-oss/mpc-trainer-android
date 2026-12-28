@@ -319,6 +319,14 @@ public class PlannerActivity extends Activity {
             }catch(Exception e){return "";}
         }
 
+        @JavascriptInterface public void dayHistory(String token,String date,boolean full,int offset){
+            favoriteQueue.execute(()->{
+                String data;
+                try{data=vault.dayHistory(date,full,offset);}catch(Exception e){data="{}";}
+                String script="window.dayHistoryReady&&window.dayHistoryReady("+JSONObject.quote(token)+","+JSONObject.quote(data)+")";
+                runOnUiThread(()->{if(web!=null)web.evaluateJavascript(script,null);});
+            });
+        }
         @JavascriptInterface public void albumOpen(String token,int index){
             favoriteQueue.execute(()->{
                 String data;
