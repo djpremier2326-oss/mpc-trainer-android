@@ -15,6 +15,6 @@ if(cached&&['day','week','month','calendar','notes','photos','workout','savings'
  workoutActive=Object.hasOwn(WORKOUT_PLANS,cached.exercise)?cached.exercise:null;
  activeNoteId=(state.notes||[]).some(n=>n.id===cached.note)?cached.note:null;
  mediaFolderActive=(state.mediaFolders||[]).some(f=>f.id===cached.folder&&!f.hidden)?cached.folder:null;
- render();requestAnimationFrame(()=>{$('view').scrollTop=Math.max(0,Number(cached.scroll)||0);const paper=document.querySelector('.ice-paper');if(paper)paper.scrollTop=Math.max(0,Number(cached.paper)||0);restoring=false;remember()});
+ render();requestAnimationFrame(()=>{$('view').scrollTop=Math.max(0,Number(cached.scroll)||0);const paper=document.querySelector('.ice-paper');if(paper?.id==='agenda'&&selected===iso())scrollScheduleToNow();else if(paper)paper.scrollTop=Math.max(0,Number(cached.paper)||0);restoring=false;remember()});
 }else remember();
 })();

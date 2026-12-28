@@ -145,3 +145,5 @@ body[data-color-theme=plum] #view #calendar-stream .cal-cell.today:not(.outside)
 #day-history details div{font-size:14px;padding:7px 0;border-top:1px solid var(--border);font-variant-numeric:tabular-nums}
 #day-history p,#day-history details{overflow-wrap:anywhere}
 #day-history [hidden]{display:none!important}
+/* Keep the last hour clear of the floating add action and bottom navigation. */
+#view #agenda[data-today=true]{padding-bottom:calc(var(--planner-nav-height,83px) + max(112px,17vh))!important}

@@ -1344,15 +1344,26 @@ $('view').addEventListener('touchcancel',()=>{dayFlowTouch=null},{passive:true})
 $('view').addEventListener('wheel',e=>{const paper=e.target.closest('.ice-paper');if(!paper||iceFocusedEditor()||Math.abs(e.deltaY)<10)return;const next=e.deltaY>0&&paper.scrollTop+paper.clientHeight>=paper.scrollHeight-2,previous=e.deltaY<0&&paper.scrollTop<=1;if(next||previous){e.preventDefault();turnScheduleDay(next?1:-1)}},{passive:false});
 
 function scrollScheduleToNow(){
- if(tab!=='day'||selected!==iso()||state.prefs.design!=='ice'||iceFocusedEditor()||document.querySelector('dialog[open]'))return;
- const paper=document.querySelector('.ice-paper');if(!paper)return;
- const now=new Date(),minutes=now.getHours()*60+now.getMinutes(),daySlots=slots();let target=null,best=-1;
- for(const row of paper.querySelectorAll('[data-ice-slot]')){const value=daySlots[Number(row.dataset.iceSlot)].time,[h,m]=value.split(':').map(Number),at=h*60+m;if(at<=minutes&&at>best){target=row;best=at}}
- if(!target)target=paper.querySelector('[data-ice-slot]');
- if(target)paper.scrollTop+=target.getBoundingClientRect().top-paper.getBoundingClientRect().top-8;
+ if(tab!=='day'||selected!==iso()||state.prefs.design!=='ice'||iceFocusedEditor()||document.querySelector('dialog[open]')||document.body.classList.contains('violet-editor-open'))return;
+ const paper=$('agenda');
+ if(!paper)return;
+ const now=new Date(),minute=now.getHours()*60+now.getMinutes();
+ const target=Array.from(paper.querySelectorAll('[data-end-minute]')).find(row=>Number(row.dataset.endMinute)>minute);
+ if(!target)return;
+ // Leave context above the active interval and room below for upcoming tasks.
+ const nav=document.querySelector('.tabs');
+ const available=Math.min(paper.clientHeight,nav?nav.getBoundingClientRect().top-paper.getBoundingClientRect().top:paper.clientHeight);
+ if(available<=0)return;
+ paper.scrollTop=Math.max(0,target.offsetTop-Math.max(0,(available-target.offsetHeight)*.42));
 }
-let plannerResumeFrame=0,plannerResumeHour=iso()+'-'+new Date().getHours();
-window.onPlannerResume=()=>{cancelAnimationFrame(plannerResumeFrame);plannerResumeFrame=requestAnimationFrame(()=>{plannerResumeFrame=0;const hour=iso()+'-'+new Date().getHours();if(hour!==plannerResumeHour){plannerResumeHour=hour;scrollScheduleToNow()}workoutTick()})};
+let plannerResumeFrame=0;
+window.onPlannerResume=()=>{cancelAnimationFrame(plannerResumeFrame);plannerResumeFrame=requestAnimationFrame(()=>{
+ plannerResumeFrame=0;
+ const agenda=$('agenda');
+ if(tab==='day'&&agenda?.dataset.today==='true'&&selected!==iso()&&!document.querySelector('dialog[open]')&&!document.body.classList.contains('violet-editor-open'))navigate(iso(),'day');
+ else scrollScheduleToNow();
+ workoutTick();
+})};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!window.AndroidFiles)window.onPlannerResume()});
 initializeExtras();
 if(!state.prefs.mainMenu.includes(tab))tab=state.prefs.mainMenu[0];

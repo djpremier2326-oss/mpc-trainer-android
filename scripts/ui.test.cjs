@@ -1352,3 +1352,43 @@ test('Planner 210 recover only the selected empty day, deduplicate history, keep
   assert.deepEqual(errors,[]);
  }finally{await context.close()}
 });
+
+test('Planner 211 Today opens at the current interval on launch, tap and resume',async()=>{
+ const {page,context,errors}=await open();
+ try{
+  await page.setViewportSize({width:360,height:720});
+  const time=async t=>page.clock.setFixedTime(new Date('2027-01-08T'+t+':00+03:00'));
+  const check=async expected=>{
+   const info=await page.evaluate(()=>{
+    const paper=$('agenda'),now=new Date(),min=now.getHours()*60+now.getMinutes();
+    const row=[...paper.querySelectorAll('[data-end-minute]')].find(el=>+el.dataset.endMinute>min);
+    const top=paper.getBoundingClientRect().top,bottom=document.querySelector('.tabs').getBoundingClientRect().top;
+    const rect=row.getBoundingClientRect(),next=row.nextElementSibling?.getBoundingClientRect();
+    return [row.querySelector('time').textContent,rect.top>=top-1,rect.bottom<=bottom, !next||next.bottom<=bottom];
+   });
+   assert.deepEqual(info,[expected,true,true,true]);
+  };
+  await time('22:00');await page.reload();await page.waitForSelector('#agenda');
+  await check('22:00–23:00');
+  for(const t of ['07:05','12:45','22:00','23:59','00:01']){
+   await time(t);await page.evaluate(()=>navigate(addDays(iso(),1),'calendar'));
+   await page.tap('.tabs [data-ice-action=today]');
+   const h=Number(t.slice(0,2));await check(t.slice(0,2)+':00–'+String(h+1).padStart(2,'0')+':00');
+  }
+  await time('13:47');
+  await page.evaluate(()=>{
+   const rows=ensureHourlyDay();rows[3]={text:'Работа',time:'12:15',endTime:'15:15',color:'none'};
+   navigate(iso(),'day');
+  });
+  await check('12:15–15:15');
+  await page.evaluate(()=>{$('agenda').scrollTop=0;window.onPlannerResume()});
+  await page.waitForTimeout(100);await check('12:15–15:15');
+  await page.evaluate(()=>{$('agenda').scrollTop=0});
+  await page.waitForTimeout(150);assert.equal(await page.evaluate(()=>$('agenda').scrollTop),0);
+  await page.tap('.tabs [data-ice-action=today]');await check('12:15–15:15');
+  await page.evaluate(()=>navigate(addDays(iso(),1),'day'));
+  const y=await page.evaluate(()=>{const a=$('agenda');a.scrollTop=42;window.onPlannerResume();return a.scrollTop});
+  await page.waitForTimeout(100);assert.equal(await page.evaluate(()=>$('agenda').scrollTop),y);
+  assert.deepEqual(errors,[]);
+ }finally{await context.close()}
+});

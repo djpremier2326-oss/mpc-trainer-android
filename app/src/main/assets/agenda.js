@@ -151,7 +151,11 @@ function addOpenTimes(paper,wraps,rows){
  gap(1440,null);
  refreshElapsed();
  const anchor=wraps[0]||paper.querySelector('[data-hour="7"]');
- const align=()=>{paper.scrollTop=anchor.offsetTop};
+ paper.dataset.today=String(selected===iso());
+ const align=()=>{
+  if(paper.dataset.today==='true')scrollScheduleToNow();
+  else paper.scrollTop=anchor.offsetTop;
+ };
  align();
  if(!paper.scrollTop)requestAnimationFrame(()=>{if(paper.isConnected&&!paper.scrollTop)align()});
  if(document.readyState!=='complete')window.addEventListener('load',()=>{if(paper.isConnected)align()},{once:true});
