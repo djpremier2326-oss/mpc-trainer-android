@@ -1100,6 +1100,10 @@ test('Planner 204 free time to work updates in place, empty hours remain a list'
  const {page,context,errors}=await open();
  try{
   const row=page.locator('[data-violet-open="13"]');
+  assert.equal(await page.locator('#agenda-template,.agenda-caption').count(),0);
+  await page.evaluate(()=>navigate(addDays(selected,2),'day'));
+  assert.equal(await page.locator('.agenda-free').count(),24);
+  await page.evaluate(()=>navigate(iso(),'day'));
   await row.scrollIntoViewIfNeeded();
   await page.evaluate(()=>{window.originalPaper=$('agenda');window.oldY=originalPaper.scrollTop;window.commits=0;const save=persist;persist=()=>{commits++;return save()}});
   await row.click();

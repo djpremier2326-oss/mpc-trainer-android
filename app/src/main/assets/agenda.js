@@ -29,7 +29,7 @@ function fill(){
  state.hourlyDays[selected]=rows;
  if(!persist()){
   if(before)state.hourlyDays[selected]=before;else delete state.hourlyDays[selected];
-  toast('Не удалось сохранить шаблон');
+  toast('Не удалось сохранить распорядок');
  }
 }
 const clock=m=>String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
@@ -70,7 +70,7 @@ window.agendaSaved=(index,row,sameTime)=>{
  if(!item)return;
  if(top!=null)paper.scrollTop=top;
  const box=item.getBoundingClientRect(),area=paper.getBoundingClientRect();
- const upper=area.top+paper.firstElementChild.offsetHeight,lower=area.bottom-95;
+ const upper=area.top,lower=area.bottom-95;
  if(box.top<upper||box.bottom>lower)paper.scrollTop+=box.top-upper-40;
 };
 function addOpenTimes(paper,wraps,rows){
@@ -100,29 +100,34 @@ function addOpenTimes(paper,wraps,rows){
  }
  gap(1440,null);
  const anchor=wraps[0]||paper.querySelector('[data-hour="7"]');
- const align=()=>{paper.scrollTop=anchor.offsetTop-paper.firstElementChild.offsetHeight};
+ const align=()=>{paper.scrollTop=anchor.offsetTop};
  align();
  if(!paper.scrollTop)requestAnimationFrame(()=>{if(paper.isConnected&&!paper.scrollTop)align()});
  if(document.readyState!=='complete')window.addEventListener('load',()=>{if(paper.isConnected)align()},{once:true});
 }
 const original=renderVioletTimelineDay;
 renderVioletTimelineDay=function(){
- if(!window.__plannerLoadFailed&&!window.__vaultRestoring&&selected>=iso()&&state.prefs.autoRoutine!==false&&!state.hourlyDays?.[selected]&&!state.days[selected]&&!hasData(selected)&&!dayEvents(selected).length)fill();
+ if(!window.__plannerLoadFailed&&!window.__vaultRestoring&&selected===iso()&&!state.prefs.agendaExampleSeen){
+  state.prefs.agendaExampleSeen=true;
+  if(state.prefs.autoRoutine!==false&&!state.hourlyDays?.[selected]&&!state.days[selected]&&!hasData(selected)&&!dayEvents(selected).length)fill();
+  else if(!persist())delete state.prefs.agendaExampleSeen;
+ }
  original();
  const home=document.querySelector('.violet-event-home'),paper=home.querySelector('.violet-event-paper');
  const tools=home.querySelector('.ice-day-tools');
  tools.firstElementChild.setAttribute("aria-label","Цвет дня");
  const bar=document.createElement('div');bar.id='agenda-bar';
- bar.append(home.querySelector('.ice-date-line span'),tools);
+ bar.append(home.querySelector('.ice-date-line span'));
+ paper.before(tools);
+ tools.querySelector('#copy-open').append('Копировать');
+ tools.querySelector('#clear-day-open').append('Очистить');
  home.querySelector('.ice-hero').replaceWith(bar);
  tools.className='agenda-tools';$('violet-add-task').className='violet-add-task';
  home.querySelector('.ice-week').classList.add('home-date-strip');
  const week=getComputedStyle(home.querySelector('.ice-week'));
  bar.style.background=week.backgroundColor;bar.style.color=week.color;
  const wraps=[...paper.querySelectorAll('.violet-event-wrap')],rows=slots();
- const caption=document.createElement('div');caption.className='agenda-caption';
- caption.innerHTML='<span>Время</span><span>Занятие</span><button id="agenda-template">Шаблон</button>';
- paper.id='agenda';paper.replaceChildren(caption,...wraps);
+ paper.id='agenda';paper.replaceChildren(...wraps);
  for(const wrap of wraps){
   const r=rows[wrap.dataset.violetWrap],card=wrap.querySelector('.violet-event-card');
   if(!r.color||r.color==='none')card.classList.add('plain');
@@ -134,13 +139,5 @@ renderVioletTimelineDay=function(){
  }
  addOpenTimes(paper,wraps,rows);
  $('violet-editor-error').insertAdjacentHTML('beforebegin','<div id="agenda-duration">'+[15,30,45,60,90].map(m=>'<button data-min="'+m+'">'+m+' мин</button>').join('')+'</div>');
- const dialog=document.createElement('dialog');dialog.id='agenda-dialog';
- dialog.innerHTML='<form method="dialog"><h3>Распорядок дня</h3><label><input type="checkbox"> Автоматически заполнять новые дни</label><p>Шаблон применяется при открытии сегодняшнего или будущего дня без записей. Очищенные дни остаются пустыми.</p><button value="apply">Заполнить этот день</button><button>Закрыть</button></form>';
- home.append(dialog);
- const toggle=dialog.querySelector('input');toggle.checked=state.prefs.autoRoutine!==false;
- toggle.onchange=()=>{state.prefs.autoRoutine=toggle.checked;if(!persist())toggle.checked=state.prefs.autoRoutine=!toggle.checked};
- dialog.querySelector('[value=apply]').disabled=!!wraps.length||state.reminders.some(r=>r.date===selected&&r.slot>=0);
- dialog.onclose=()=>{if(dialog.returnValue==='apply'&&!occupied(selected)){fill();render()}};
- $('agenda-template').onclick=()=>{dialog.returnValue='';dialog.showModal()};
 };
 })();
