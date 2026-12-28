@@ -1061,3 +1061,31 @@ test('Planner 202 empty albums find previous storage without replacing existing 
   assert.deepEqual(errors,[]);
  }finally{await context.close()}
 });
+
+test('Planner 203 compact routine, edits, copy, clear and hour picker survive navigation',async()=>{
+ const {page,context,errors}=await open();
+ try{
+  assert.equal(await page.locator('#agenda time').count(),16);
+  assert.equal(await page.locator('.ice-hero').count(),0);
+  assert.match(await page.locator('#agenda').innerText(),/💰 Работа/);
+  await page.click('[data-violet-open="0"]');
+  await page.fill('#violet-editor-text','Мой подъём');
+  await page.click('#violet-editor-done');
+  await page.reload();await page.waitForSelector('#agenda');
+  assert.match(await page.locator('#agenda').innerText(),/Мой подъём/);
+  assert.ok(await page.evaluate(()=>copyDay(selected,addDays(selected,1))));
+  page.on('dialog',d=>d.accept());
+  await page.click('#clear-day-open');
+  await page.reload();await page.waitForSelector('#agenda');
+  assert.equal(await page.locator('#agenda time').count(),0);
+  await page.click('[data-hour="15"]');
+  assert.equal(await page.inputValue('#violet-editor-start'),'15:00');
+  assert.equal(await page.inputValue('#violet-editor-end'),'16:00');
+  await page.click('[data-min="30"]');
+  assert.equal(await page.inputValue('#violet-editor-end'),'15:30');
+  await page.click('#violet-editor-close');
+  await page.evaluate(()=>navigate(addDays(selected,1),'day'));
+  assert.match(await page.locator('#agenda').innerText(),/Мой подъём/);
+  assert.deepEqual(errors,[]);
+ }finally{await context.close()}
+});

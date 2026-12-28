@@ -1,0 +1,33 @@
+#agenda-bar,#agenda-bar .agenda-tools,#agenda-duration{display:flex;align-items:center;gap:4px}
+#agenda-bar{padding:5px 10px;background:var(--u-tools,#101014);color:var(--u-tools-ink,#fff)}
+#agenda-bar>span{flex:1;font-size:15px;font-weight:650;line-height:1.15}
+#agenda-bar>span:first-letter{text-transform:uppercase}
+#agenda-bar button,#agenda button,#agenda-duration button{border:0;background:none;color:inherit;padding:0;box-shadow:none}
+#agenda-bar button{display:flex;align-items:center;justify-content:center;min-width:36px;height:40px;font-size:0}
+#agenda-bar i{display:block;width:17px;height:17px;border-radius:50%}
+#agenda-bar svg{width:20px;height:20px}
+#agenda-bar #violet-add-task{font-size:27px;border-radius:50%;background:var(--u-accent,#c59af2);color:var(--u-on-accent,#111);height:36px}
+#view #agenda{--paper:var(--u-track,#111113);--line:var(--u-line,#333337);--time:clamp(103px,32vw,145px);background:var(--paper)!important;color:var(--u-ink,#fafafa)!important;flex:1;min-height:0;padding:0 12px 20px!important}
+#agenda .agenda-caption,#agenda .violet-event-card{display:grid!important;grid-template-columns:var(--time) 1fr;align-items:center;text-align:left;padding:9px 2px!important;line-height:1.35;font-size:clamp(14px,3.98vw,17px)}
+#agenda .agenda-caption{position:sticky;top:0;z-index:5;background:var(--paper);grid-template-columns:var(--time) 1fr auto;font-weight:700;font-size:14px;border-bottom:1px solid var(--line);padding:4px 2px!important}
+#agenda #agenda-template,#agenda-hours button,#agenda-duration button{border:1px solid currentColor;border-radius:10px;font-size:12px;padding:7px 10px}
+#agenda .violet-event-wrap,#agenda .violet-event-card{position:relative!important;inset:auto!important;border-radius:0!important;height:auto!important;min-height:43px!important}
+#agenda .violet-event-wrap{border-bottom:1px solid var(--line)}
+#agenda .violet-event-card{background:var(--ice-card)!important;color:var(--ice-ink)!important;font-weight:450}
+#agenda .violet-event-card.plain{background:var(--paper)!important;color:inherit!important}
+#agenda time{font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.3px;font-size:.94em}
+#agenda .agenda-label{overflow-wrap:anywhere;padding-right:10px;white-space:pre-line}
+#agenda-hours summary{cursor:pointer;list-style:none;padding:15px 0;font-size:14px}
+#agenda-hours div{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+#agenda-duration{margin:12px 0;flex-wrap:wrap}
+#agenda-duration button{padding:8px 5px}
+#view #violet-task-editor{max-height:85dvh;overflow-y:auto;top:6dvh}
+#agenda-dialog{width:min(90%,370px);padding:20px;border:0;border-radius:20px;background:#faf9ff;color:#18171b}
+#agenda-dialog::backdrop{background:#0009}
+#agenda-dialog h3{margin:0 0 16px}
+#agenda-dialog input{width:auto;height:auto}
+#agenda-dialog p{font-size:14px;line-height:1.5}
+#agenda-dialog button{width:100%;padding:12px;background:#18171b;color:white;border:0;border-radius:12px;margin-top:6px}
+#agenda-dialog button:disabled{display:none}
+#agenda .violet-event-actions button{color:white;background:var(--u-actions,#121214)}
+#agenda .violet-event-actions .violet-delete-task{color:#ff8585!important}
