@@ -95,10 +95,6 @@ function search(){
  load(false,0);
 }
 window.mountDayHistory=(tools,empty)=>{
- const label=document.createElement('button');label.id='day-source';
- label.textContent=(state.calendarName||'Основной')+' ▾';
- label.onclick=showCalendars;
- $('agenda-bar').append(label);
  if(empty){
   const find=document.createElement('button');find.id='day-find';find.textContent='Найти расписание за этот день';
   find.onclick=search;tools.after(find);

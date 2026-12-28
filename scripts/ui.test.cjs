@@ -1217,6 +1217,7 @@ test('Planner 207 theme surfaces, controls and framed Plum dates',async()=>{
    const result=await page.evaluate(id=>{
     renderThemePicker();document.querySelector('[data-theme-variant="'+id+'"]').click();navigate(iso(),'day');
     const css=s=>getComputedStyle(document.querySelector(s));
+    if(document.querySelector("#agenda-bar button"))throw Error("Unexpected Today header control");
     const sizes=Array.from(document.querySelectorAll('.agenda-tools button,#violet-add-task'),el=>[el.offsetWidth,el.offsetHeight]);
     const surface=css('#agenda').backgroundColor,toolbar=css('.agenda-tools').backgroundColor;
     const task=css('#agenda .violet-event-card.plain').backgroundColor;
