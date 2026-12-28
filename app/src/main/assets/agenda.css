@@ -25,7 +25,7 @@
 #agenda-symbol{font-size:21px;line-height:1;margin-left:8px;vertical-align:middle}
 #view .violet-event-home .ice-week.home-date-strip{border:0!important;border-radius:0 0 26px 26px!important;padding-bottom:7px!important;box-shadow:none!important;margin:0!important}
 body.violet-editor-open #view #violet-add-task{display:none!important}
-#view #agenda{position:relative;--elapsed-opacity:.39}
+#view #agenda{position:relative;--elapsed-opacity:var(--day-fade,.39)}
 #agenda button.agenda-free{width:100%;min-height:38px;border-radius:0;border-bottom:1px solid var(--line);font-weight:450}
 #agenda .agenda-free time{opacity:.76}
 #agenda .agenda-free:active{background:var(--u-line,#333337)}
@@ -59,31 +59,31 @@ body[data-color-theme=silver] #view #violet-add-task{box-shadow:0 0 20px #bdd7ff
 
 /* Each theme owns its neutral surfaces. Never replace a user's task or day tint. */
 body[data-color-theme=plum] #view{
- --u-track:#f8f3f5;--u-line:#ddcfd6;--u-ink:#392f36;--u-actions:#624955;
+ --day-fade:.58;--u-track:#f5e9ef;--u-line:#d8c0ce;--u-ink:#392f36;--u-actions:#624955;
  --day-accent:#624955;--day-on:#fff8fb;--day-field:#fffafb;--day-border:#c9b5bf;
 }
 body[data-color-theme=silver] #view{
- --u-track:#f4f6fa;--u-line:#d1d8e2;--u-ink:#202832;--u-actions:#343e4a;
+ --day-fade:.58;--u-track:#e8eef7;--u-line:#bfcddd;--u-ink:#202832;--u-actions:#343e4a;
  --day-accent:#d4e3fd;--day-on:#202832;--day-field:#fff;--day-border:#adbacc;
 }
 body[data-color-theme=indigo] #view{
- --u-track:#f5f7ff;--u-line:#d4daf3;--u-ink:#192451;--u-actions:#4236a5;
+ --day-fade:.58;--u-track:#eeedff;--u-line:#cdc9ed;--u-ink:#192451;--u-actions:#4236a5;
  --day-accent:#5341c8;--day-on:#fff;--day-field:#fff;--day-border:#b3bde4;
 }
 body[data-color-theme=aurora] #view{
- --u-track:#f2fbfb;--u-line:#c6e2e4;--u-ink:#0c303b;--u-actions:#103941;
+ --day-fade:.58;--u-track:#e0f8f6;--u-line:#addbd8;--u-ink:#0c303b;--u-actions:#103941;
  --day-accent:#21e4d9;--day-on:#04252b;--day-field:#fff;--day-border:#9cc8ce;
 }
 body[data-variant=graphite] #view{
- --u-track:#f2f2f2;--u-line:#cecece;--u-ink:#232323;--u-actions:#363636;
+ --day-fade:.58;--u-track:#e7e7e8;--u-line:#c5c5c7;--u-ink:#232323;--u-actions:#363636;
  --day-accent:#303030;--day-on:#fff;--day-field:#fff;--day-border:#b6b6b6;
 }
 body[data-variant=rhythm] #view{
- --u-track:#f7f6f1;--u-line:#d6d5cc;--u-ink:#22221d;--u-actions:#292922;
+ --day-fade:.58;--u-track:#f9faef;--u-line:#d5d9bb;--u-ink:#22221d;--u-actions:#292922;
  --day-accent:#edff00;--day-on:#171710;--day-field:#fff;--day-border:#bdbdb0;
 }
 body[data-variant=ice] #view{
- --u-track:#eff7ff;--u-line:#cbdfee;--u-ink:#07314e;--u-actions:#07314e;
+ --day-fade:.58;--u-track:#e0f1ff;--u-line:#b6d5ec;--u-ink:#07314e;--u-actions:#07314e;
  --day-accent:#00c7f0;--day-on:#04213b;--day-field:#fff;--day-border:#a4c7df;
 }
 body[data-color-theme=plum] #view #agenda-bar,
