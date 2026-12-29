@@ -1,7 +1,7 @@
-name: Verify offline planner 2.3.220
+name: Verify offline planner 2.3.221
 on:
   push:
-    branches: [planner-220]
+    branches: [planner-221]
   workflow_dispatch:
 permissions:
   contents: read
@@ -28,7 +28,7 @@ jobs:
         run: |
           npm ci
           python3 scripts/prepare-assets.py
-          node --test --test-name-pattern="Planner 220|Planner 219|Planner 218|Planner 217|Planner 216|Planner 215|Planner 214|Planner 213|Planner 212|Planner 211|Planner 210|Planner 209|Planner 208|Planner 207|Planner 206|Planner 205|Planner 204|Planner 203|Planner 202|latest media folder|three taps reveal" scripts/ui.test.cjs
+          node --test --test-name-pattern="Planner 221|Planner 220|Planner 219|Planner 218|Planner 217|Planner 216|Planner 215|Planner 214|Planner 213|Planner 212|Planner 211|Planner 210|Planner 209|Planner 208|Planner 207|Planner 206|Planner 205|Planner 204|Planner 203|Planner 202|latest media folder|three taps reveal" scripts/ui.test.cjs
           node --test --test-concurrency=2 scripts/data-protection.test.cjs
       - name: Test Android and assemble the existing signed app
         run: |
@@ -38,11 +38,11 @@ jobs:
             if [ "$attempt" = 3 ]; then exit 1; fi
             sleep 10
           done
-          cp app/build/outputs/apk/release/app-release.apk raspisanie-2.3.220.apk
+          cp app/build/outputs/apk/release/app-release.apk raspisanie-2.3.221.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: offline-planner-2.3.220
-          path: raspisanie-2.3.220.apk
+          name: offline-planner-2.3.221
+          path: raspisanie-2.3.221.apk
       - name: Run vault unit tests
         run: gradle :app:testDebugUnitTest --tests '*DataVaultTest' --tests '*PhotoExportSessionTest'
       - uses: actions/checkout@v4
@@ -51,9 +51,9 @@ jobs:
           path: baseline
           sparse-checkout: |
             downloads/raspisanie-2.3.196.apk
-            downloads/raspisanie-2.3.219.apk
+            downloads/raspisanie-2.3.220.apk
           sparse-checkout-cone-mode: false
-      - run: mkdir previous && cp baseline/downloads/raspisanie-2.3.219.apk previous/
+      - run: mkdir previous && cp baseline/downloads/raspisanie-2.3.220.apk previous/
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
@@ -66,3 +66,10 @@ jobs:
           arch: x86_64
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: bash scripts/upgrade/check.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-screens
+          path: |
+            plum.png
+            glass.png
+            mint.png

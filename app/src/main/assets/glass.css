@@ -343,3 +343,12 @@ body[data-color-theme=plum]:is(body,#view):is(body,#agenda) #calculator-dialog #
 @media(max-width:360px){
  body[data-color-theme=plum]:is(body,#view):is(body,#agenda) #calendar-top-tools#calendar-top-tools button{overflow:hidden!important;flex:1 1 0!important;min-width:0!important;height:44px!important}
 }
+
+/* Shared Glass week: reserve the side gutters even when scrolled between days. */
+body:is([data-color-theme=glass],[data-color-theme=mint],[data-color-theme=plum]) #view .violet-event-home .ice-week.home-date-strip{
+ background:transparent!important;border-radius:0!important;box-shadow:none!important;
+ clip-path:inset(-10px 11px);scroll-snap-type:x mandatory;
+}
+body:is([data-color-theme=glass],[data-color-theme=mint],[data-color-theme=plum]) #view .home-date-strip>button{
+ scroll-snap-align:center
+}
