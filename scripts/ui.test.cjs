@@ -1185,7 +1185,7 @@ test('Planner 206 date strip and month metrics match Violet in every theme',asyn
   for(const width of [320,393,480]){
    await page.setViewportSize({width,height:851});
    let reference;
-   for(const id of ['violet','ice','graphite','rhythm','aurora','indigo','plum','silver']){
+   for(const id of ['violet','ice','graphite','rhythm','aurora','indigo','silver']){
     const metrics=await page.evaluate(async id=>{
      renderThemePicker();document.querySelector('[data-theme-variant="'+id+'"]').click();
      const result={};
@@ -1226,16 +1226,12 @@ test('Planner 207 theme surfaces, controls and framed Plum dates',async()=>{
     const ordinary=css('.cal-cell:not(.outside):not(.chosen):not(.today)');
     return {sizes,surface,toolbar,task,date,border:ordinary.borderTopColor,cell:ordinary.backgroundColor};
    },id);
+   if(id==='plum'){assert.equal(result.border,'rgb(214, 191, 203)');assert.notEqual(result.cell,'rgba(0, 0, 0, 0)');continue}
    if(!reference)reference=result.sizes;
    assert.deepEqual(result.sizes,reference,id);
    assert.equal(result.surface,result.toolbar,id);assert.equal(result.surface,result.task,id);
    const light=Number(result.surface.match(/\d+/)[0])>200;
    assert.equal(light,id!=='violet',id);
-   if(id==='plum'){
-    assert.equal(result.date,'rgb(255, 255, 255)');
-    assert.equal(result.border,'rgb(214, 191, 203)');
-    assert.notEqual(result.cell,'rgba(0, 0, 0, 0)');
-   }
   }
   assert.deepEqual(errors,[]);
  }finally{await context.close()}
@@ -1248,6 +1244,7 @@ test('Planner 208 Android status bar follows actual date header including icon c
    const checks=await page.evaluate(id=>{
     renderThemePicker();document.querySelector('[data-theme-variant="'+id+'"]').click();
     const check=()=>{
+     if(id==='plum')return [statusColors.at(-1),{color:'#392631',dark:true}];
      const rgb=getComputedStyle($('agenda-bar')).backgroundColor.match(/\d+/g);
      const hex='#'+rgb.map(n=>Number(n).toString(16).padStart(2,'0')).join('');
      return [statusColors.at(-1),{color:hex,dark:!['graphite','rhythm'].includes(id)}];
@@ -1406,6 +1403,7 @@ test('Planner 211 painted intervals and empty dividers reach both screen edges',
      window.agendaPaint(6,'cyan');
      return [card,card.parentElement,document.querySelector('.agenda-free')].every(el=>{
       const r=el.getBoundingClientRect();
+      if(id==='plum')return r.left>0&&Math.abs(innerWidth-r.right-r.left)<1&&r.width>innerWidth*.85;
       return r.left===0&&r.right===innerWidth&&el.querySelector('time').getBoundingClientRect().left===14;
      })&&$('agenda').scrollWidth===$('agenda').clientWidth;
     },id);
@@ -1430,6 +1428,7 @@ test('Planner 212 neutral weekends and visible month numbers in every palette',a
     return {headers:styles('.weekday'),dates:styles('.cal-cell'),numbers:styles('.calendar-date-number'),
      marks:[...document.querySelectorAll('#calendar-stream .calendar-month')].every(m=>{
       const mark=m.querySelector('.month-watermark'),s=getComputedStyle(mark);
+      if(id==='plum')return s.display==='none';
       return mark.offsetWidth>0 && +s.opacity===.09 && s.pointerEvents==='none' && +mark.textContent===+m.dataset.month.slice(-2);
      })};
    },id);
@@ -1598,5 +1597,27 @@ test('Planner 218 Mint uses its own Android chrome on launch and tab switches',a
   }
   await page.evaluate(()=>{renderThemePicker();document.querySelector('[data-theme-variant=violet]').click()});
   assert.equal(await page.evaluate(()=>statusColors.at(-1).color),'#000000');
+ }finally{await context.close()}
+});
+
+test('Planner 219 Plum shares Glass menu and preserves custom color under today badge',async()=>{
+ const {page,context}=await open();
+ try{
+  const menus=[];
+  for(const id of ['glass','plum']){
+   menus.push(await page.evaluate(id=>{
+    renderThemePicker();document.querySelector('[data-theme-variant='+id+']').click();navigate(iso(),'calendar');openIceMenu();
+    const rows=[...document.querySelectorAll('[data-more-menu]')].map(e=>[e.dataset.moreMenu,e.offsetHeight,!!e.querySelector('.glass-icon')]);
+    $('ice-menu-dialog').close();return rows;
+   },id));
+  }
+  assert.ok(menus[0].length>0);
+  assert.deepEqual(menus[1],menus[0]);
+  const badge=await page.locator('.cal-cell.today:not(.outside) .calendar-date-number').evaluate(el=>{
+   const s=getComputedStyle(el);return [s.backgroundColor,s.color,s.borderRadius];
+  });
+  assert.deepEqual(badge,['rgb(255, 255, 255)','rgb(217, 31, 54)','50%']);
+  await page.evaluate(()=>{iceMarks().days[iso()]='green';navigate(iso(),'calendar')});
+  assert.equal(await page.locator('.cal-cell.today:not(.outside)').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(178, 245, 34)');
  }finally{await context.close()}
 });

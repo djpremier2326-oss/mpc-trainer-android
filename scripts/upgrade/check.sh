@@ -15,7 +15,7 @@ probe(){
  grep -q 'upgrade="PASS"' result.txt
 }
 probe seed
-for apk in ../../previous/*.apk ../../raspisanie-2.3.218.apk;do
+for apk in ../../previous/*.apk ../../raspisanie-2.3.219.apk;do
  adb install -r "$apk"
  probe check
 done

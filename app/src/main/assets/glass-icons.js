@@ -1,6 +1,6 @@
 // Shared by the bottom tabs, the menu sheet and its layout preview.
 function glassIcon(id){
- if(!['glass','mint'].includes(document.body.dataset.colorTheme))return '';
+ if(!['glass','mint','plum'].includes(document.body.dataset.colorTheme))return '';
  const page='M6 4h12q3 0 3 3v11q0 3-3 3H6q-3 0-3-3V7q0-3 3-3ZM8 2v4m8-4v4M3 9h18';
  const paths={
   day:page+' M9 12h6v5H9z',

@@ -22,7 +22,7 @@ function syncCalendarChrome(){
  const source=style.backgroundColor;
  let rgb=source.match(/\d+(?:\.\d+)?/g);
  if(!rgb||rgb.length>3&&Number(rgb[3])===0){
-  const fallback=document.createElement('span');fallback.style.color=document.body.dataset.colorTheme==='mint'?document.documentElement.style.getPropertyValue('--app-bg'):'var(--app-bg)';document.body.appendChild(fallback);
+  const fallback=document.createElement('span');fallback.style.color=['mint','plum'].includes(document.body.dataset.colorTheme)?document.documentElement.style.getPropertyValue('--app-bg'):'var(--app-bg)';document.body.appendChild(fallback);
   rgb=getComputedStyle(fallback).color.match(/\d+/g);fallback.remove();
  }
  const color=rgb&&rgb.length>=3?'#'+rgb.slice(0,3).map(n=>Number(n).toString(16).padStart(2,'0')).join(''):'#e9ddf7';

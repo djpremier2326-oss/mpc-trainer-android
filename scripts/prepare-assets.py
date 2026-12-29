@@ -96,7 +96,7 @@ if(window.__plannerBooting)try{
  else if(['ice','violet','graphite','rhythm'].includes(choice)){old.variant=choice;delete old.colorTheme}
 }catch{}
 if(FRIEND_SHIFT''')
-        html=html.replace("key=menu.join('|');nav.dataset.unifiedMenu='ice'", "key=menu.join('|')+(['glass','mint'].includes(state.prefs.colorTheme)?'|glass':'');nav.dataset.unifiedMenu='ice'")
+        html=html.replace("key=menu.join('|');nav.dataset.unifiedMenu='ice'", "key=menu.join('|')+(['glass','mint','plum'].includes(state.prefs.colorTheme)?'|glass':'');nav.dataset.unifiedMenu='ice'")
         html=html.replace("${iceIcon('today')}<span>Сегодня", "${glassIcon('day')||iceIcon('today')}<span>Сегодня")
         html=html.replace("${id==='photos'?photosIcon():id==='events'?uiIcon('bell'):iceIcon(iconFor(id))}", "${glassIcon(id)||(id==='photos'?photosIcon():id==='events'?uiIcon('bell'):iceIcon(iconFor(id)))}")
         html=html.replace("${id==='plus'?referenceIcon('plus'):mainMenuIcon(id)}", "${glassIcon(id)||(id==='plus'?referenceIcon('plus'):mainMenuIcon(id))}")

@@ -58,10 +58,6 @@ body[data-color-theme=silver] #view #violet-add-task{box-shadow:0 0 20px #bdd7ff
 #view #calendar-stream .calendar-month .cal-cell>.calendar-cell-top{justify-content:flex-end!important}
 
 /* Each theme owns its neutral surfaces. Never replace a user's task or day tint. */
-body[data-color-theme=plum] #view{
- --day-fade:.58;--u-track:#f5e9ef;--u-line:#d8c0ce;--u-ink:#392f36;--u-actions:#624955;
- --day-accent:#624955;--day-on:#fff8fb;--day-field:#fffafb;--day-border:#c9b5bf;
-}
 body[data-color-theme=silver] #view{
  --day-fade:.58;--u-track:#e8eef7;--u-line:#bfcddd;--u-ink:#202832;--u-actions:#343e4a;
  --day-accent:#d4e3fd;--day-on:#202832;--day-field:#fff;--day-border:#adbacc;
@@ -86,47 +82,28 @@ body[data-variant=ice] #view{
  --day-fade:.58;--u-track:#e0f1ff;--u-line:#b6d5ec;--u-ink:#07314e;--u-actions:#07314e;
  --day-accent:#00c7f0;--day-on:#04213b;--day-field:#fff;--day-border:#a4c7df;
 }
-body[data-color-theme=plum] #view #agenda-bar,
 body[data-color-theme=indigo] #view #agenda-bar{color:white!important}
-body:is([data-color-theme=plum],[data-color-theme=silver],[data-color-theme=indigo],[data-color-theme=aurora],[data-variant=graphite],[data-variant=rhythm],[data-variant=ice]) #view .violet-event-home{background:var(--u-track)!important}
- body:is([data-color-theme=plum],[data-color-theme=silver],[data-color-theme=indigo],[data-color-theme=aurora],[data-variant=graphite],[data-variant=rhythm],[data-variant=ice]) #view #agenda .violet-event-actions,
- body:is([data-color-theme=plum],[data-color-theme=silver],[data-color-theme=indigo],[data-color-theme=aurora],[data-variant=graphite],[data-variant=rhythm],[data-variant=ice]) #view #agenda .violet-event-actions button{background:var(--u-actions)!important;color:white!important}
- body:is([data-color-theme=plum],[data-color-theme=silver],[data-color-theme=indigo],[data-color-theme=aurora],[data-variant=graphite],[data-variant=rhythm],[data-variant=ice]) #view #agenda .violet-event-actions small{color:inherit!important}
- body:is([data-color-theme=plum],[data-color-theme=silver],[data-color-theme=indigo],[data-color-theme=aurora],[data-variant=graphite],[data-variant=rhythm],[data-variant=ice]) #view #agenda .violet-event-actions .violet-delete-task{color:#ffbabb!important}
- body:is([data-color-theme=plum],[data-color-theme=silver],[data-color-theme=indigo],[data-color-theme=aurora],[data-variant=graphite],[data-variant=rhythm],[data-variant=ice]) #view #violet-add-task{background:var(--day-accent)!important;color:var(--day-on)!important;border-color:var(--day-accent)!important}
- body:is([data-color-theme=plum],[data-color-theme=silver],[data-color-theme=indigo],[data-color-theme=aurora],[data-variant=graphite],[data-variant=rhythm],[data-variant=ice]) #view #violet-task-editor{background:var(--u-track)!important;color:var(--u-ink)!important;border:2px solid var(--day-border)!important}
- body:is([data-color-theme=plum],[data-color-theme=silver],[data-color-theme=indigo],[data-color-theme=aurora],[data-variant=graphite],[data-variant=rhythm],[data-variant=ice]) #view #violet-task-editor :is(label,span,strong){color:var(--u-ink)!important}
- body:is([data-color-theme=plum],[data-color-theme=silver],[data-color-theme=indigo],[data-color-theme=aurora],[data-variant=graphite],[data-variant=rhythm],[data-variant=ice]) #view #violet-task-editor :is(input,textarea,#violet-editor-close,#agenda-duration button){
+body:is([data-color-theme=silver],[data-color-theme=indigo],[data-color-theme=aurora],[data-variant=graphite],[data-variant=rhythm],[data-variant=ice]) #view .violet-event-home{background:var(--u-track)!important}
+ body:is([data-color-theme=silver],[data-color-theme=indigo],[data-color-theme=aurora],[data-variant=graphite],[data-variant=rhythm],[data-variant=ice]) #view #agenda .violet-event-actions,
+ body:is([data-color-theme=silver],[data-color-theme=indigo],[data-color-theme=aurora],[data-variant=graphite],[data-variant=rhythm],[data-variant=ice]) #view #agenda .violet-event-actions button{background:var(--u-actions)!important;color:white!important}
+ body:is([data-color-theme=silver],[data-color-theme=indigo],[data-color-theme=aurora],[data-variant=graphite],[data-variant=rhythm],[data-variant=ice]) #view #agenda .violet-event-actions small{color:inherit!important}
+ body:is([data-color-theme=silver],[data-color-theme=indigo],[data-color-theme=aurora],[data-variant=graphite],[data-variant=rhythm],[data-variant=ice]) #view #agenda .violet-event-actions .violet-delete-task{color:#ffbabb!important}
+ body:is([data-color-theme=silver],[data-color-theme=indigo],[data-color-theme=aurora],[data-variant=graphite],[data-variant=rhythm],[data-variant=ice]) #view #violet-add-task{background:var(--day-accent)!important;color:var(--day-on)!important;border-color:var(--day-accent)!important}
+ body:is([data-color-theme=silver],[data-color-theme=indigo],[data-color-theme=aurora],[data-variant=graphite],[data-variant=rhythm],[data-variant=ice]) #view #violet-task-editor{background:var(--u-track)!important;color:var(--u-ink)!important;border:2px solid var(--day-border)!important}
+ body:is([data-color-theme=silver],[data-color-theme=indigo],[data-color-theme=aurora],[data-variant=graphite],[data-variant=rhythm],[data-variant=ice]) #view #violet-task-editor :is(label,span,strong){color:var(--u-ink)!important}
+ body:is([data-color-theme=silver],[data-color-theme=indigo],[data-color-theme=aurora],[data-variant=graphite],[data-variant=rhythm],[data-variant=ice]) #view #violet-task-editor :is(input,textarea,#violet-editor-close,#agenda-duration button){
   color:var(--u-ink)!important;background:var(--day-field)!important;border:1px solid var(--day-border)!important
  }
- body:is([data-color-theme=plum],[data-color-theme=silver],[data-color-theme=indigo],[data-color-theme=aurora],[data-variant=graphite],[data-variant=rhythm],[data-variant=ice]) #view #violet-task-editor :is(input,textarea):focus{outline:2px solid var(--day-accent)!important}
- body:is([data-color-theme=plum],[data-color-theme=silver],[data-color-theme=indigo],[data-color-theme=aurora],[data-variant=graphite],[data-variant=rhythm],[data-variant=ice]) #view #violet-editor-done,body:is([data-color-theme=plum],[data-color-theme=silver],[data-color-theme=indigo],[data-color-theme=aurora],[data-variant=graphite],[data-variant=rhythm],[data-variant=ice]) #view #agenda-duration button:active{color:var(--day-on)!important;background:var(--day-accent)!important;border-color:var(--day-accent)!important}
+ body:is([data-color-theme=silver],[data-color-theme=indigo],[data-color-theme=aurora],[data-variant=graphite],[data-variant=rhythm],[data-variant=ice]) #view #violet-task-editor :is(input,textarea):focus{outline:2px solid var(--day-accent)!important}
+ body:is([data-color-theme=silver],[data-color-theme=indigo],[data-color-theme=aurora],[data-variant=graphite],[data-variant=rhythm],[data-variant=ice]) #view #violet-editor-done,body:is([data-color-theme=silver],[data-color-theme=indigo],[data-color-theme=aurora],[data-variant=graphite],[data-variant=rhythm],[data-variant=ice]) #view #agenda-duration button:active{color:var(--day-on)!important;background:var(--day-accent)!important;border-color:var(--day-accent)!important}
 
 /* The month grid keeps the same spacing and markers as Violet. */
-body[data-color-theme=plum] #view #calendar-stream .calendar-month{
- background:#f7eff3!important;color:#49313f!important;border-color:#cdb6c3!important
-}
-body[data-color-theme=plum] #view #calendar-stream .calendar-month h2{color:#573748!important}
-body[data-color-theme=plum] #view #calendar-stream .weekday:nth-child(n){color:#705763!important}
-body[data-color-theme=plum] #view #calendar-stream .cal-cell[data-day-color=none]:not(.has-work-shift){
- background:#fffafb!important;border-color:#d6bfcb!important;color:#412b37!important
-}
-body[data-color-theme=plum] #view #calendar-stream .cal-cell.outside[data-day-color=none]:not(.has-work-shift){
- background:#eee6ea!important;border-color:#dfd1d9!important;color:#94828c!important;opacity:1!important
-}
-body[data-color-theme=plum] #view #calendar-stream .cal-cell.chosen[data-day-color=none]:not(.outside):not(.has-work-shift){
- background:#694457!important;color:#fff9fc!important;border-color:#593347!important
-}
-body[data-color-theme=plum] #view #calendar-stream .cal-cell[data-day-color=none]:not(.has-work-shift) :is(.calendar-cell-top,.calendar-date-number,.cal-count,.calendar-day-text){color:inherit!important}
-body[data-color-theme=plum] #view #calendar-stream .cal-cell.today:not(.outside) .calendar-cell-top .calendar-date-number{color:white!important}
 body[data-color-theme=silver] #view #calendar-stream .calendar-month{background:#e2ebf8!important;border-color:#a6b6cd!important}
 body[data-color-theme=silver] #view #calendar-stream .cal-cell[data-day-color=none]:not(.chosen):not(.has-work-shift){background:#fbfcff!important;border-color:#bfccde!important;color:#28364c!important}
 body[data-color-theme=silver] #view #calendar-stream .cal-cell.outside[data-day-color=none]:not(.has-work-shift){background:#eaf0f8!important;color:#8490a2!important}
 body[data-color-theme=indigo] #view #calendar-stream .cal-cell[data-day-color=none]:not(.chosen):not(.has-work-shift){border-color:#c9d2ec!important}
 body[data-color-theme=aurora] #view #calendar-stream .cal-cell[data-day-color=none]:not(.chosen):not(.has-work-shift){border:1px solid #b5d8da!important;background:#f2fbfb!important}
 body[data-color-theme=silver] #view #calendar-stream .cal-cell.outside[data-day-color=none]:not(.has-work-shift) :is(.calendar-cell-top,.calendar-date-number,.cal-count){color:#75839a!important}
-body[data-color-theme=plum] #view #calendar-stream .cal-cell.has-work-shift[data-day-color=none] :is(.calendar-cell-top,.calendar-date-number,.cal-count,.calendar-day-text){color:inherit!important}
-body[data-color-theme=plum] #view #calendar-stream .cal-cell.today:not(.outside)[data-date] .calendar-cell-top .calendar-date-number{color:#fff!important}
 #view #agenda-bar{display:grid;grid-template-columns:1fr;gap:2px;justify-items:center}
 #view #agenda-bar>span{width:100%}
 #view #day-find{background:var(--u-track,#111113);color:var(--u-ink,#fff);border:none;border-bottom:1px solid var(--u-line,#333);padding:10px;font-size:14px;font-weight:650}
@@ -152,7 +129,6 @@ body[data-color-theme=plum] #view #calendar-stream .cal-cell.today:not(.outside)
 body[data-variant=graphite]{--month-tint:#343434}
 body[data-variant=rhythm]{--month-tint:#747c00}
 body[data-variant=violet]{--month-tint:#7426ba}
-body[data-color-theme=plum]{--month-tint:#803859}
 body[data-color-theme=indigo]{--month-tint:#4130c6}
 body[data-color-theme=aurora]{--month-tint:#008f8b}
 body[data-color-theme=silver]{--month-tint:#345884}
