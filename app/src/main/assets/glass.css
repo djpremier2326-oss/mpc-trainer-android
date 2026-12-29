@@ -49,13 +49,42 @@ body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #calendar-stream .c
 body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #calendar-stream .calendar-month h2{color:var(--ink)!important;font-size:19px!important;margin-left:6px!important}
 body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #calendar-stream .cal-grid{gap:4px!important}
 body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #calendar-stream .weekday{color:#757182!important}
-body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #calendar-stream .cal-cell{border-radius:12px!important;text-align:center!important}
-body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #calendar-stream .cal-cell[data-day-color=none]:not(.has-work-shift){background:#f3f2f8!important;color:var(--ink)!important;border:0!important}
-body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #calendar-stream .cal-cell.outside{opacity:.42!important}
-body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #calendar-stream .calendar-cell-top{justify-content:center!important}
-body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #calendar-stream .calendar-date-number{font-size:15px!important}
-body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #calendar-stream .cal-cell.chosen:not(.outside){outline:2px solid #46277e!important;outline-offset:-2px!important}
-body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #calendar-stream .cal-cell.chosen[data-day-color=none]:not(.outside):not(.has-work-shift){background:var(--purple)!important;color:white!important}
+/* Glass month cells. Today follows the clock, selection follows navigation. */
+body[data-color-theme=glass] #view #calendar-stream .calendar-month .cal-cell{
+ min-height:clamp(62px,17vw,80px)!important;
+ border-radius:12px!important;text-align:center!important;
+ padding:6px 2px!important;align-items:center!important;gap:1px!important;
+}
+body[data-color-theme=glass] #view #calendar-stream .calendar-month .cal-cell[data-day-color=none]:not(.has-work-shift){
+ background:#f3f2f8!important;color:var(--ink)!important;border:0!important;box-shadow:none!important
+}
+body[data-color-theme=glass] #view #calendar-stream .cal-cell.outside{opacity:.42!important}
+body[data-color-theme=glass] #view #calendar-stream .cal-cell.chosen:not(.today):not(.outside){
+ outline:2px solid #9569ed!important;outline-offset:-2px!important
+}
+body[data-color-theme=glass] #view #calendar-stream .calendar-month .cal-cell.today:not(.outside)[data-date]{
+ outline:2px solid #382061!important;outline-offset:-2px!important;
+ box-shadow:inset 0 0 0 4px white!important
+}
+body[data-color-theme=glass] #view #calendar-stream .calendar-month .cal-cell.today[data-day-color=none]:not(.outside):not(.has-work-shift){
+ background:#7337e4!important;color:white!important
+}
+body[data-color-theme=glass] #view #calendar-stream .calendar-month .cal-cell[data-date] .calendar-cell-top{
+ position:relative;display:flex!important;justify-content:flex-end!important;align-items:center!important;
+ margin:0!important;padding:0 6px 0 0!important;box-sizing:border-box;width:100%!important;height:20px!important;color:inherit!important
+}
+body[data-color-theme=glass] #view #calendar-stream .calendar-month .cal-cell.today:not(.outside)[data-date] .calendar-cell-top .calendar-date-number,
+body[data-color-theme=glass] #view #calendar-stream .calendar-month .cal-cell[data-date] .calendar-cell-top .calendar-date-number{
+ display:block!important;min-width:0!important;line-height:20px!important;height:20px!important;font-size:15px!important;
+ font-weight:500!important;color:inherit!important;background:none!important;box-shadow:none!important
+}
+body[data-color-theme=glass] #view #calendar-stream .calendar-cell-top .cal-reminder{position:absolute;left:0;bottom:-6px;font-size:9px}
+body[data-color-theme=glass] #view #calendar-stream .calendar-month .cal-cell[data-date] :is(.cal-count,.calendar-day-text,.calendar-shift-label){
+ color:inherit!important;text-align:center!important
+}
+body[data-color-theme=glass] #view #calendar-stream .calendar-month .cal-cell[data-date] .calendar-day-text{
+ margin:auto 0 0!important;font-size:clamp(10px,3vw,13px)!important;line-height:1.2!important
+}
 body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view>.notes-tools,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .photos-tools{display:flex!important;flex-wrap:wrap!important;padding:16px 0 12px!important;gap:10px!important;position:static!important}
 body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view>.notes-tools:before{content:'Заметки'}
 body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .photos-tools:before{content:'Мои папки'}
@@ -90,10 +119,6 @@ body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view .home-date-st
 body[data-color-theme=glass]:is(body,#view):is(body,#agenda) [data-wade-home=enter] :is(span,strong,small){color:white!important}
 body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #calendar-top-tools,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .notes-tools{height:auto!important;max-height:none!important;margin:0!important;row-gap:14px!important}
 body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .tabs #ice-add svg{display:block!important;visibility:visible!important;opacity:1!important;stroke:currentColor!important}
-body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view #calendar-stream .calendar-month .cal-cell.today:not(.outside)[data-date] .calendar-cell-top .calendar-date-number{background:transparent!important;color:inherit!important}
-body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view #calendar-stream .cal-cell.chosen[data-day-color=none]:not(.outside) .cal-count{color:white!important}
-body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #calendar-stream .calendar-month .cal-cell .calendar-cell-top{display:flex!important;justify-content:center!important;width:100%!important}
-body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #calendar-stream .cal-cell .calendar-date-number{font-weight:500!important}
 body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #calendar-stream .calendar-month .month-watermark{opacity:.04!important}
 body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .workout-heading{padding-top:12px!important}
 body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .workout-heading h1{flex:auto}
@@ -233,3 +258,10 @@ body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view .workout-page
  body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view .workout-heading h1{font-size:22px!important}
  body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view .agenda-tools button{padding-inline:3px!important;gap:3px!important}
 }
+body[data-color-theme=glass] #ice-tools-list button>span:first-child{box-sizing:border-box!important;padding:5px!important;background:#eeeaff!important}
+body[data-color-theme=glass] #ice-tools-list button>span:first-child .glass-icon,
+body[data-color-theme=glass] #main-menu-preview .glass-icon,
+body[data-color-theme=glass] main .tabs .tab .glass-icon{
+ width:22px!important;height:22px!important;display:block!important;fill:none!important;stroke:currentColor!important;stroke-width:1.75!important
+}
+body[data-color-theme=glass] #ice-tools-list button>span:first-child .glass-icon{color:#7041de!important;stroke-width:1.55!important}

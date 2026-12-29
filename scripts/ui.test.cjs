@@ -1481,3 +1481,25 @@ test('Planner 213 Glass secondary pages, panels and return to Ice',async()=>{
   assert.deepEqual(errors,[]);
  }finally{await context.close()}
 });
+
+test('Planner 214 Glass marks today independently and refreshes menu icons',async()=>{
+ const {page,context}=await open();
+ try{
+  await page.evaluate(()=>{renderThemePicker();document.querySelector('[data-theme-variant=glass]').click();navigate(addDays(iso(),1),'calendar')});
+  assert.equal(await page.locator('.tabs .glass-icon').count(),3);
+  for(const width of [320,393,480]){
+   await page.setViewportSize({width,height:800});
+   const info=await page.evaluate(()=>{
+    const cell=document.querySelector('.cal-cell.today:not(.outside)'),num=cell.querySelector('.calendar-date-number');
+    const gap=cell.getBoundingClientRect().right-num.getBoundingClientRect().right;
+    return [cell.classList.contains('chosen'),getComputedStyle(cell).backgroundColor,getComputedStyle(num).boxShadow,gap>=5&&gap<=10];
+   });
+   assert.deepEqual(info,[false,'rgb(115, 55, 228)','none',true]);
+  }
+  await page.evaluate(()=>{iceMarks().days[iso()]='green';navigate(iso(),'calendar');openIceMenu()});
+  assert.equal(await page.locator('.cal-cell.today:not(.outside)').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(178, 245, 34)');
+  assert.equal(await page.locator('[data-more-menu]:not(:has(.glass-icon))').count(),0);
+  await page.evaluate(()=>{$('ice-menu-dialog').close();renderThemePicker();document.querySelector('[data-theme-variant=ice]').click()});
+  assert.equal(await page.locator('.tabs .glass-icon').count(),0);
+ }finally{await context.close()}
+});
