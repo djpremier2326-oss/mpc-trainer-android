@@ -1639,3 +1639,20 @@ test('Planner 220 Plum day keeps Glass layout and a transparent week',async()=>{
   assert.equal(await page.locator('.home-date-strip').evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
  }finally{await context.close()}
 });
+
+test('Planner 222 calendar and notes start with controls across palettes',async()=>{
+ const {page,context}=await open();
+ try{
+  for(const id of ['violet','ice','graphite','rhythm','aurora','indigo','silver','glass','mint','plum']){
+   await page.evaluate(id=>{renderThemePicker();document.querySelector('[data-theme-variant='+id+']').click()},id);
+   for(const [section,selector] of [['calendar','#calendar-top-tools'],['notes','#view>.notes-tools']]){
+    await page.evaluate(section=>navigate(iso(),section),section);
+    const compact=await page.locator(selector).evaluate(el=>{
+     const first=el.querySelector('button,input');
+     return ['none','normal','""'].includes(getComputedStyle(el,'::before').content)&&first.getBoundingClientRect().top-el.getBoundingClientRect().top<30;
+    });
+    assert.ok(compact,id+' '+section);
+   }
+  }
+ }finally{await context.close()}
+});

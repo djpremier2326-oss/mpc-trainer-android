@@ -15,10 +15,10 @@ probe(){
  grep -q 'upgrade="PASS"' result.txt
 }
 probe seed
-for apk in ../../previous/*.apk ../../raspisanie-2.3.221.apk;do
+for apk in ../../previous/*.apk ../../raspisanie-2.3.222.apk;do
  adb install -r "$apk"
  probe check
 done
-for theme in glass mint plum; do
+for theme in calendar notes; do
  adb pull "/sdcard/Android/data/com.bytbeat.dayplan/files/$theme.png" "../../$theme.png"
 done

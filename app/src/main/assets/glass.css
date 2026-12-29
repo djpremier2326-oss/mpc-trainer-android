@@ -54,10 +54,9 @@ body:is([data-color-theme=glass],[data-color-theme=mint],[data-color-theme=plum]
 body:is([data-color-theme=glass],[data-color-theme=mint],[data-color-theme=plum]) #view #violet-add-task::after{transform:translate(-50%,-50%) rotate(90deg)}
 body:is([data-color-theme=glass],[data-color-theme=mint],[data-color-theme=plum]):is(body,#view):is(body,#agenda) #view #violet-task-editor{background:var(--glass-sheet,#f8f6ff)!important;color:var(--ink)!important;border-radius:22px!important}
 body:is([data-color-theme=glass],[data-color-theme=mint],[data-color-theme=plum]).calendar-view #calendar-top-tools{display:flex!important;flex-wrap:wrap!important;gap:10px!important;justify-content:space-between!important;padding:16px 14px 12px!important;margin:0!important}
-body:is([data-color-theme=glass],[data-color-theme=mint],[data-color-theme=plum]):is(body,#view):is(body,#agenda) #calendar-top-tools:before,body:is([data-color-theme=glass],[data-color-theme=mint],[data-color-theme=plum]):is(body,#view):is(body,#agenda) #view>.notes-tools:before,body:is([data-color-theme=glass],[data-color-theme=mint],[data-color-theme=plum]):is(body,#view):is(body,#agenda) .photos-tools:before,body:is([data-color-theme=glass],[data-color-theme=mint],[data-color-theme=plum]):is(body,#view):is(body,#agenda) .workout-heading h1,body:is([data-color-theme=glass],[data-color-theme=mint],[data-color-theme=plum]):is(body,#view):is(body,#agenda) .calc-head span{
+body:is([data-color-theme=glass],[data-color-theme=mint],[data-color-theme=plum]):is(body,#view):is(body,#agenda) .photos-tools:before,body:is([data-color-theme=glass],[data-color-theme=mint],[data-color-theme=plum]):is(body,#view):is(body,#agenda) .workout-heading h1,body:is([data-color-theme=glass],[data-color-theme=mint],[data-color-theme=plum]):is(body,#view):is(body,#agenda) .calc-head span{
  font-size:clamp(25px,7.8vw,33px)!important;line-height:1.2!important;letter-spacing:-1px;font-weight:750!important;color:var(--ink)!important;flex:0 0 100%;text-align:left
 }
-body:is([data-color-theme=glass],[data-color-theme=mint],[data-color-theme=plum]):is(body,#view):is(body,#agenda) #calendar-top-tools:before{content:'Календарь'}
 body:is([data-color-theme=glass],[data-color-theme=mint],[data-color-theme=plum]):is(body,#view):is(body,#agenda) #calendar-top-tools button{min-width:0!important;width:auto!important;padding:0 14px!important;font-weight:500!important}
 /* Use the shared calendar grid, today marker and date typography. */
 body:is([data-color-theme=glass],[data-color-theme=mint],[data-color-theme=plum]) #calendar-stream .calendar-month{
@@ -72,7 +71,6 @@ body:is([data-color-theme=glass],[data-color-theme=mint],[data-color-theme=plum]
  background:var(--glass-accent,#7337e4)!important;color:var(--glass-on,white)!important
 }
 body:is([data-color-theme=glass],[data-color-theme=mint],[data-color-theme=plum]):is(body,#view):is(body,#agenda) #view>.notes-tools,body:is([data-color-theme=glass],[data-color-theme=mint],[data-color-theme=plum]):is(body,#view):is(body,#agenda) .photos-tools{display:flex!important;flex-wrap:wrap!important;padding:16px 0 12px!important;gap:10px!important;position:static!important}
-body:is([data-color-theme=glass],[data-color-theme=mint],[data-color-theme=plum]):is(body,#view):is(body,#agenda) #view>.notes-tools:before{content:'Заметки'}
 body:is([data-color-theme=glass],[data-color-theme=mint],[data-color-theme=plum]):is(body,#view):is(body,#agenda) .photos-tools:before{content:'Мои папки'}
 body:is([data-color-theme=glass],[data-color-theme=mint],[data-color-theme=plum]):is(body,#view):is(body,#agenda) .photos-tools>strong,body:is([data-color-theme=glass],[data-color-theme=mint],[data-color-theme=plum]):is(body,#view):is(body,#agenda) .photos-page .notes-media-heading,body:is([data-color-theme=glass],[data-color-theme=mint],[data-color-theme=plum]):is(body,#view):is(body,#agenda) .workout-heading small{display:none!important}
 body:is([data-color-theme=glass],[data-color-theme=mint],[data-color-theme=plum]):is(body,#view):is(body,#agenda) #album-find,body:is([data-color-theme=glass],[data-color-theme=mint],[data-color-theme=plum]):is(body,#view):is(body,#agenda) #notes-search{flex:1!important;min-width:0!important;padding:0 14px!important}
@@ -309,7 +307,7 @@ body[data-color-theme=plum]{
 --glass-wash:radial-gradient(ellipse at 92% 0%,#765766,transparent 58%),linear-gradient(145deg,#392631,#523845);
 --glass-paper:#fffafb;--glass-cell:#fffafb;--glass-pane:#f7eff3f5;--glass-text:#412b37;--glass-muted:#705763;--glass-edge:#d6bfcb;--glass-tint:#eedee6;--glass-accent:#624955;--glass-action:linear-gradient(145deg,#8e687c,#593347);--glass-hour:#f2e3eb;--glass-sheet:#f7eff3f7;--glass-veil:#30202a88;--glass-dot:#aa8e9c;--glass-shadow:#38213215;
 }
-body[data-color-theme=plum]:is(body,#view):is(body,#agenda):is(body,#calendar-stream) #view #agenda-bar span,body[data-color-theme=plum]:is(body,#view):is(body,#agenda):is(body,#calendar-stream) #view .notes-tools:before,body[data-color-theme=plum]:is(body,#view):is(body,#agenda):is(body,#calendar-stream) #calendar-top-tools#calendar-top-tools#calendar-top-tools:before{color:white!important}
+body[data-color-theme=plum]:is(body,#view):is(body,#agenda):is(body,#calendar-stream) #view #agenda-bar span{color:white!important}
 body[data-color-theme=plum] #view .home-date-strip{--ink:#fff8fb;--glass-dot:#fff8fb55;--glass-accent:#f5c5df}
 body[data-color-theme=plum]:is(body,#view):is(body,#agenda):is(body,#calendar-stream) #view #calendar-stream .month-watermark{display:none!important}
 body[data-color-theme=plum]:is(body,#view):is(body,#agenda):is(body,#calendar-stream) #ice-menu-dialog#ice-menu-dialog #ice-tools-list button strong{color:#412b37!important}
