@@ -1,0 +1,136 @@
+/* Glass shares the compact timeline and user palette. Only chrome receives blur. */
+body[data-color-theme=glass]{
+ --ink:#201d31;--purple:#6b3ade;--month-tint:#9569de;
+ --wash:radial-gradient(ellipse 96% 48% at 96% 4%,#d7c6ff,transparent 90%),linear-gradient(155deg,#f6f5fd,#e9e6fa);
+ --pane:#ffffffe8;--glow:0 5px 16px #39266d0c,inset 0 1px 1px #fff;
+ --grape:linear-gradient(145deg,#9563fc,#6734d8);
+ --violet-bg:#eee9fc;--violet-card:white;--violet-text:var(--ink);--violet-accent:var(--purple);--violet-muted:#726d81;
+ background:var(--wash)!important;color:var(--ink)!important;
+}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) main,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .violet-event-home,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #agenda-bar,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .home-date-strip,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .notes-tools,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .workout-page,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .photos-page,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #calendar-top-tools,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .workout-heading{
+ background:transparent!important;color:var(--ink)!important;box-shadow:none!important;border:0!important
+}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view{--u-track:#fff;--u-line:#efedf5;--u-ink:var(--ink);--day-fade:.52;--day-accent:var(--purple);--day-on:white;--day-field:white;--day-border:#d8d1eb}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) main>.tabs{left:12px!important;right:12px!important;bottom:10px!important;width:auto!important;height:68px!important;border-radius:38px!important;background:var(--pane)!important;backdrop-filter:blur(16px);border:1px solid white!important;box-shadow:var(--glow)!important;padding:4px!important;grid-template-columns:repeat(3,1fr) 52px!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .tabs .tab,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .tabs #ice-add{height:58px!important;background:transparent!important;border:none!important;box-shadow:none!important;color:#59556a!important;border-radius:30px!important;text-shadow:none!important;filter:none!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .tabs #ice-add{width:48px!important;height:40px!important;border-left:1px solid #dedbe8!important;border-radius:0!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .tabs .tab.active{color:var(--purple)!important;background:#ebe6ff!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .tabs button :is(svg,span){color:inherit!important;filter:none!important;text-shadow:none!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .tabs button svg{width:22px!important;height:22px!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .tabs button:after,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .tabs button:before,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .tabs:after,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .tabs:before{display:none!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #agenda-bar{padding:18px 18px 8px!important;text-align:left!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #agenda-bar>span{font-size:clamp(21px,6.6vw,29px)!important;font-weight:750!important;letter-spacing:-.9px;color:var(--ink)!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .home-date-strip{padding:4px 12px 10px!important;height:88px!important;flex:none!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .home-date-strip button{height:70px!important;border-radius:21px!important;text-shadow:none!important;box-shadow:none!important;color:var(--ink)!important;background:none!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .home-date-strip button :is(strong,span){color:inherit!important;text-shadow:none!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .home-date-strip button i{background:#d6d1e4!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .home-date-strip button i.has-plans{background:#a865ed!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .home-date-strip button[aria-current=date] i{background:white!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .agenda-tools,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view .btn,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view #notes-search,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #calendar-top-tools button,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #note-calc-close,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #day-find{
+ border-radius:32px!important;background:var(--pane)!important;box-shadow:var(--glow)!important;border:0!important;color:var(--ink)!important;min-height:42px!important
+}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .agenda-tools{margin:0 12px 11px!important;padding:0 6px!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .agenda-tools button{color:var(--ink)!important;font-weight:500!important;font-size:clamp(11px,3.2vw,14px)!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #agenda{margin:0 12px 92px!important;width:auto!important;border-radius:22px!important;background:var(--pane)!important;box-shadow:var(--glow)!important;--time:clamp(95px,27vw,126px)}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #agenda .agenda-free,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #agenda .violet-event-card.plain{background:white!important;color:var(--ink)!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #agenda .agenda-free{min-height:30px!important;padding-block:4px!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #agenda time{font-size:13px!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #agenda .agenda-free.in-progress,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #agenda .in-progress .plain{background:#efeaff!important;color:var(--purple)!important;font-weight:700!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #agenda .in-progress time{opacity:1!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #violet-add-task{right:22px!important;bottom:99px!important;width:50px!important;height:44px!important;border-radius:26px!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view #violet-task-editor{background:#f8f6ff!important;color:var(--ink)!important;border-radius:22px!important}
+body[data-color-theme=glass].calendar-view #calendar-top-tools{display:flex!important;flex-wrap:wrap!important;gap:10px!important;justify-content:space-between!important;padding:16px 14px 12px!important;margin:0!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #calendar-top-tools:before,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view>.notes-tools:before,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .photos-tools:before,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .workout-heading h1,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .calc-head span{
+ font-size:clamp(25px,7.8vw,33px)!important;line-height:1.2!important;letter-spacing:-1px;font-weight:750!important;color:var(--ink)!important;flex:0 0 100%;text-align:left
+}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #calendar-top-tools:before{content:'Календарь'}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #calendar-top-tools button{min-width:0!important;width:auto!important;padding:0 14px!important;font-weight:500!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #calendar-stream .calendar-month{background:var(--pane)!important;border:none!important;border-radius:22px!important;padding:12px 9px!important;box-shadow:var(--glow)!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #calendar-stream .calendar-month h2{color:var(--ink)!important;font-size:19px!important;margin-left:6px!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #calendar-stream .cal-grid{gap:4px!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #calendar-stream .weekday{color:#757182!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #calendar-stream .cal-cell{border-radius:12px!important;text-align:center!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #calendar-stream .cal-cell[data-day-color=none]:not(.has-work-shift){background:#f3f2f8!important;color:var(--ink)!important;border:0!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #calendar-stream .cal-cell.outside{opacity:.42!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #calendar-stream .calendar-cell-top{justify-content:center!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #calendar-stream .calendar-date-number{font-size:15px!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #calendar-stream .cal-cell.chosen:not(.outside){outline:2px solid #46277e!important;outline-offset:-2px!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #calendar-stream .cal-cell.chosen[data-day-color=none]:not(.outside):not(.has-work-shift){background:var(--purple)!important;color:white!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view>.notes-tools,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .photos-tools{display:flex!important;flex-wrap:wrap!important;padding:16px 0 12px!important;gap:10px!important;position:static!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view>.notes-tools:before{content:'Заметки'}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .photos-tools:before{content:'Мои папки'}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .photos-tools>strong,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .photos-page .notes-media-heading,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .workout-heading small{display:none!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #album-find,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #notes-search{flex:1!important;min-width:0!important;padding:0 14px!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .note-card,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .workout-card,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #ice-tools-list{background:var(--pane)!important;color:var(--ink)!important;border:none!important;border-radius:22px!important;box-shadow:var(--glow)!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .note-swipe-row{border-radius:22px!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .notes-media-folder-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:18px 12px!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .notes-album-cover{background:linear-gradient(130deg,#fff,#e9dfff)!important;border-radius:22px!important;color:var(--purple)!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .notes-album-cover svg{width:50%!important;height:50%!important;color:var(--purple)!important;fill:#aa86fc!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .notes-media-folder-menu{background:var(--pane)!important;color:var(--ink)!important;box-shadow:var(--glow)!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .workout-preview{display:grid!important;grid-template-columns:repeat(5,1fr)!important;gap:7px!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .workout-preview b{background:#f1edff!important;color:#493081!important;box-shadow:none!important;border:0!important;border-radius:12px!important;width:auto!important;height:48px!important;font-size:20px!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .workout-card-top span{color:var(--purple)!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #ice-menu-dialog{background:#f6f4fffa!important;border-radius:30px 30px 0 0!important;padding:16px!important;color:var(--ink)!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #ice-menu-dialog::backdrop{background:#211b3759;backdrop-filter:blur(5px)}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #ice-menu-dialog:before{content:'';display:block;margin:0 auto 15px;width:40px;height:5px;border-radius:8px;background:#c5c1d3}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #ice-tools-list{padding:4px 12px!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #ice-tools-list button{border-bottom:1px solid #efecf5!important;min-height:55px!important;background:none!important;color:var(--ink)!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #ice-tools-list button>span:first-child{background:#f0ebff!important;border-radius:10px;color:var(--purple)!important;padding:6px}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #ice-tools-list button b{color:#aca8b7!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #calculator-dialog{background:var(--wash)!important;padding:16px!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #calculator-dialog :is(#global-calculator-content,#note-calculator,.calc-screen,.calc-head,.calc-keys){background:transparent!important;border:none!important;box-shadow:none!important;color:var(--ink)!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #calculator-dialog .calc-head span{flex:auto}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #calc-expression{font-size:clamp(34px,10vw,54px)!important;color:var(--ink)!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #calculator-dialog .calc-keys{gap:10px!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #calculator-dialog .calc-key{border:0!important;background:var(--pane)!important;color:var(--ink)!important;box-shadow:var(--glow)!important;border-radius:clamp(18px,7vw,32px)!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #calculator-dialog .calc-operator{background:#e5dafe!important;color:#6433cd!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view .home-date-strip button[aria-current=date],body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view #violet-add-task,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #calendar-top-tools #calendar-today,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view #note-add,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view [data-media-new-folder],body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view [data-wade-home=enter],body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #calculator-dialog .calc-equals{
+ background:var(--grape)!important;color:white!important;border:0!important;box-shadow:0 5px 14px #602fc02b!important
+}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) [data-wade-home=enter] :is(span,strong,small){color:white!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #calendar-top-tools,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .notes-tools{height:auto!important;max-height:none!important;margin:0!important;row-gap:14px!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .tabs #ice-add svg{display:block!important;visibility:visible!important;opacity:1!important;stroke:currentColor!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view #calendar-stream .calendar-month .cal-cell.today:not(.outside)[data-date] .calendar-cell-top .calendar-date-number{background:transparent!important;color:inherit!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view #calendar-stream .cal-cell.chosen[data-day-color=none]:not(.outside) .cal-count{color:white!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #calendar-stream .calendar-month .cal-cell .calendar-cell-top{display:flex!important;justify-content:center!important;width:100%!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #calendar-stream .cal-cell .calendar-date-number{font-weight:500!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #calendar-stream .calendar-month .month-watermark{opacity:.04!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .workout-heading{padding-top:12px!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .workout-heading h1{flex:auto}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .workout-preview b{display:grid!important;place-items:center!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .workout-card{padding:14px 17px!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .workout-card[data-wade-home=enter]{background:radial-gradient(circle at 65% 0%,#6022c628 24%,transparent 24% 31%,#ffffff0a 31% 39%,transparent 39%),linear-gradient(110deg,#663adc,#9667f7)!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #ice-menu-dialog .dialog-head button{border:0!important;border-radius:50%!important;color:var(--ink)!important;background:#e8e6f4!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #ice-tools-list button>span:first-child svg{color:var(--purple)!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #ice-tools-list button>span:first-child{width:32px!important;height:32px!important;display:grid;place-items:center}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #ice-tools-list button strong{font-weight:500!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #calendar-top-tools button span{font-size:14px!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .notes-album-cover:has(svg){position:relative}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .notes-album-cover svg{opacity:0}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .notes-album-cover:has(svg):before,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .notes-album-cover:has(svg):after{content:'';position:absolute;left:25%;width:50%;border-radius:8px}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .notes-album-cover:has(svg):before{top:32%;height:34%;background:#7144d2;clip-path:polygon(0 0,32% 0,42% 16%,100% 16%,100% 100%,0 100%)}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .notes-album-cover:has(svg):after{top:42%;height:26%;background:linear-gradient(#be9bff,#8352e6);box-shadow:0 -4px 0 -1px #fff}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .notes-album-name{float:left}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .notes-album-count{float:right}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #calculator-dialog .calc-expression{font-size:clamp(38px,12vw,66px)!important;font-weight:400!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #calculator-dialog .calc-keys{padding-bottom:10px!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view .notes-tools #album-find{text-align:left!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view .note-card strong{font-size:17px!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view .note-card small{font-size:12px!important;color:#777488!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view .note-card p{font-size:14px!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view .notes-tools .btn{padding-inline:13px!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view .agenda-tools button{background:transparent!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view .notes-tools{width:100%!important;max-width:100%!important;box-sizing:border-box!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .tabs #ice-add svg{display:none!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .tabs #ice-add:after{content:''!important;display:block!important;background:currentColor!important;position:static!important;height:2px!important;width:18px!important;box-shadow:0 6px currentColor,0 -6px currentColor!important;border-radius:4px!important;transform:none!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .notes-media-folder-open{display:grid!important;grid-template-columns:1fr auto!important;align-items:center!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .notes-album-cover{grid-column:1/-1;width:100%!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .notes-album-name{font-size:15px!important;min-width:0}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .notes-album-count{font-size:13px!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view #agenda .violet-event-card{padding:5px 12px!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .workout-heading h1{font-size:clamp(22px,7vw,32px)!important}
+body[data-color-theme=glass] #view .agenda-tools [data-day-color-open] i[style*="transparent"]{background:#a362fa!important;border:0!important}
+body[data-color-theme=glass] #view .home-date-strip button span{font-size:12px!important;text-transform:capitalize}
+body[data-color-theme=glass] #view .home-date-strip button strong{font-size:20px!important}
+body[data-color-theme=glass] #view #violet-task-editor :is(input,textarea){background:white!important;color:#201d31!important;border:1px solid #d9d4e5!important}
+body[data-color-theme=glass] #view #violet-task-editor label{color:#423b56!important}

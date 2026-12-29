@@ -1440,3 +1440,24 @@ test('Planner 212 neutral weekends and visible month numbers in every palette',a
   }
  }finally{await context.close()}
 });
+
+test('Planner 213 Glass persists and keeps the planner accessible',async()=>{
+ const {page,context,errors}=await open();
+ try{
+  await page.evaluate(()=>{renderThemePicker();document.querySelector('[data-theme-variant=glass]').click()});
+  await page.reload();await page.waitForFunction(()=>document.documentElement.dataset.appReady==='true');
+  assert.equal(await page.getAttribute('body','data-color-theme'),'glass');
+  for(const width of [320,393]){
+   await page.setViewportSize({width,height:720});
+   for(const name of ['day','calendar','notes','photos','workout']){
+    await page.evaluate(name=>navigate(iso(),name),name);
+    const bad=await page.evaluate(()=>[...document.querySelectorAll('#ice-add,#note-add,[data-media-new-folder],#calendar-today,#violet-add-task,[data-workout-history]')].filter(el=>el.offsetWidth&&el.getBoundingClientRect().right>innerWidth+1).map(el=>el.outerHTML.slice(0,100)));
+    assert.deepEqual(bad,[],name);
+   }
+  }
+  await page.evaluate(()=>openIceMenu());
+  await page.click('[data-more-menu=calculator]');
+  assert.ok(await page.isVisible('#calculator-dialog'));
+  assert.deepEqual(errors,[]);
+ }finally{await context.close()}
+});

@@ -52,7 +52,7 @@ def prepare():
         html=html.replace(startup,'initializeExtras();\n</script><script src="photos-section.js"></script><script src="calendar-tools.js"></script><script src="calendar-icon-library.js"></script><script src="calendar-day-settings.js"></script><script src="more-menu.js"></script><script src="day-history.js"></script><script src="agenda.js"></script><script src="home-date-strip.js"></script><script src="calendar-photos.js"></script><script src="note-albums.js"></script><script src="section-controls.js"></script><script src="header-artworks.js"></script><script src="header-gallery.js"></script><script src="album-gallery.js"></script><script src="hidden-album.js"></script><script src="betting.js"></script><script>\ntab=state.prefs.mainMenu[0];')
         html=html.replace('</head>','<link rel="stylesheet" href="calendar-tools.css"><link rel="stylesheet" href="navigation-overlay.css"><link rel="stylesheet" href="calendar-day-settings.css"><link rel="stylesheet" href="more-menu.css"><link rel="stylesheet" href="home-date-strip.css"><link rel="stylesheet" href="calendar-photos.css"><link rel="stylesheet" href="note-albums.css"><link rel="stylesheet" href="section-controls.css"><link rel="stylesheet" href="header-gallery.css"><link rel="stylesheet" href="theme-consistency.css"><link rel="stylesheet" href="album-gallery.css"><link rel="stylesheet" href="photos-section.css"><link rel="stylesheet" href="betting.css"><script src="calendar-switch.js"></script><script src="betting-core.js"></script></head>')
         html=html.replace('</body>','<script src="navigation-overlay.js"></script></body>')
-        html=html.replace('</body>','<script src="album-recovery.js"></script><script src="data-protection.js"></script><script src="favorites-batch.js"></script><script src="photo-export.js"></script><script src="runtime-place.js"></script><link rel="stylesheet" href="agenda.css"></body>')
+        html=html.replace('</body>','<script src="album-recovery.js"></script><script src="data-protection.js"></script><script src="favorites-batch.js"></script><script src="photo-export.js"></script><script src="runtime-place.js"></script><link rel="stylesheet" href="agenda.css"><link rel="stylesheet" href="glass.css"></body>')
         html=html.replace("delete state.hourlyDays[selected];","state.hourlyDays[selected]=blankHourlyRows();").replace("if(!paper)return;const today=selected===iso()", "if(!paper||paper.id==='agenda')return;const today=selected===iso()")
         photo=html.index('<div class="ice-tupac-photo">',html.index("function renderVioletTimelineDay()"))
         html=html[:photo]+html[html.index("</div>",photo)+6:]
@@ -92,7 +92,7 @@ toast('Тема применена',600)""")
         html=html.replace('const old=state.prefs||{};if(FRIEND_SHIFT', '''const old=state.prefs||{};
 if(window.__plannerBooting)try{
  const choice=localStorage.getItem('planner-theme-choice');
- if(['silver','indigo','plum','aurora'].includes(choice)){old.variant='violet';old.colorTheme=choice}
+ if(['glass','silver','indigo','plum','aurora'].includes(choice)){old.variant='violet';old.colorTheme=choice}
  else if(['ice','violet','graphite','rhythm'].includes(choice)){old.variant=choice;delete old.colorTheme}
 }catch{}
 if(FRIEND_SHIFT''')

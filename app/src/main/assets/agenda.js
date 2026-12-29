@@ -114,6 +114,9 @@ function refreshElapsed(){
  for(const row of paper.querySelectorAll('[data-end-minute]')){
   const end=Number(row.dataset.endMinute);
   row.classList.toggle('elapsed',selected<date||(selected===date&&end<=minute));
+  const start=Number(row.dataset.startMinute);
+  row.classList.toggle('in-progress',selected===date&&start<=minute&&minute<end);
+  if(selected===date&&start>minute)next=Math.min(next,start);
   if(selected===date&&end>minute)next=Math.min(next,end);
  }
  const wait=(next-minute)*60000-now.getSeconds()*1000-now.getMilliseconds();
@@ -128,7 +131,7 @@ function addOpenTimes(paper,wraps,rows){
   while(minute<limit){
    const start=minute,end=Math.min(limit,60*(1+Math.floor(start/60)));
    const button=document.createElement('button');
-   button.className='agenda-free';button.dataset.endMinute=end;
+   button.className='agenda-free';button.dataset.startMinute=start;button.dataset.endMinute=end;
    if(start%60===0)button.dataset.hour=start/60;
    const time=document.createElement('time');
    time.textContent=clock(start)+'–'+(end===1440?'24:00':clock(end));
@@ -145,6 +148,7 @@ function addOpenTimes(paper,wraps,rows){
  for(const wrap of wraps){
   const row=rows[wrap.dataset.violetWrap];
   gap(violetClockMinutes(row.time),wrap);
+  wrap.dataset.startMinute=violetClockMinutes(row.time);
   wrap.dataset.endMinute=violetClockMinutes(violetTaskEnd(row));
   minute=Math.max(minute,Number(wrap.dataset.endMinute));
  }
