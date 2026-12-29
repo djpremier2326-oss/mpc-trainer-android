@@ -1532,3 +1532,33 @@ test('Planner 215 Glass dock insets and add button scale together',async()=>{
   assert.ok(await page.isVisible('#violet-editor-text'));
  }finally{await context.close()}
 });
+
+test('Planner 216 Mint persists, shares Glass date geometry and preserves custom fills',async()=>{
+ const {page,context,errors}=await open();
+ try{
+  const choose=id=>page.evaluate(id=>{renderThemePicker();document.querySelector('[data-theme-variant="'+id+'"]').click()},id);
+  const calendar=()=>page.evaluate(()=>{
+   const other=addDays(iso(),1);
+   iceMarks().days[other]='green';
+   navigate(iso(),'calendar');
+   const cell=document.querySelector('.cal-cell.today:not(.outside)'),date=cell.querySelector('.calendar-date-number');
+   const c=cell.getBoundingClientRect(),d=date.getBoundingClientRect();
+   return [c.width,c.height,c.right-d.right,d.top-c.top,getComputedStyle(document.querySelector('.cal-cell[data-day-color=green]')).backgroundColor];
+  });
+  await choose('glass');
+  const original=await calendar();
+  await choose('mint');
+  assert.deepEqual(await calendar(),original);
+  assert.equal(original[4],'rgb(178, 245, 34)');
+  await page.reload();await page.waitForFunction(()=>document.documentElement.dataset.appReady==='true');
+  assert.equal(await page.getAttribute('body','data-color-theme'),'mint');
+  assert.equal(await page.getAttribute('body','data-dark'),'true');
+  await page.evaluate(()=>navigate(iso(),'day'));
+  assert.match(await page.locator('body').evaluate(el=>getComputedStyle(el).backgroundImage),/radial-gradient/);
+  assert.match(await page.locator('#violet-add-task').evaluate(el=>getComputedStyle(el).backgroundImage),/linear-gradient/);
+  assert.equal(await page.locator('.tabs .glass-icon').count(),3);
+  await choose('glass');
+  assert.equal(await page.getAttribute('body','data-dark'),'false');
+  assert.deepEqual(errors,[]);
+ }finally{await context.close()}
+});
