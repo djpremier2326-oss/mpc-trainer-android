@@ -227,10 +227,10 @@ public class PlannerActivity extends Activity {
     // Mirror the horizontal colour stops at the top of the Mint radial wash.
     // The WebView keeps its normal system insets, including on cutout devices.
     private boolean mintChrome(){return nativeDark && nativeThemeColor==0xff101418;}
-    private boolean oliveChrome(){return !nativeDark && nativeThemeColor==0xfff8f9f3;}
-    private boolean gradientChrome(){return mintChrome()||oliveChrome();}
+    private boolean plumChrome(){return !nativeDark && nativeThemeColor==0xfff8f4f7;}
+    private boolean gradientChrome(){return mintChrome()||plumChrome();}
     private android.graphics.drawable.Drawable windowSurface(){
-        if(oliveChrome())return new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,new int[]{0xfff8f9f3,0xfff6f7ef,0xfff1f3e6,0xffecf0de,0xffe7ecd6,0xffe2e8cd,0xffdee5c5,0xffdae1bd,0xffd5deb5,0xffd1dbae,0xffcfd9aa});
+        if(plumChrome())return new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,new int[]{0xfff8f4f7,0xfff6f1f5,0xfff2ebf0,0xffefe4eb,0xffebdee6,0xffe8d8e1,0xffe4d2dd,0xffe1cbd8,0xffdec6d4,0xffdac0d0,0xffd9bdce});
         if(!mintChrome())return new android.graphics.drawable.ColorDrawable(nativeThemeColor);
         return new android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,

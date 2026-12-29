@@ -308,13 +308,13 @@ body[data-color-theme=mint] #view .saving-progress{background:#364047!important}
 
 /* Keep the stored plum key. Inherit all layout from Glass. */
 body[data-color-theme=plum]{
- --glass-wash:radial-gradient(ellipse 96% 48% at 96% 4%,#cbd6a3,transparent 90%),linear-gradient(155deg,#f8f9f3,#e9eeda);
- --glass-text:#22261a;--glass-muted:#626852;--glass-base:#f8f9f3;
- --glass-accent:#586e26;--glass-action:linear-gradient(145deg,#8b9f4d,#536827);
- --glass-hour:#ecf1dc;--glass-tint:#e7edcf;--glass-dot:#c9ceba;
- --glass-sheet:#f6f8effa;--glass-folder:#687c31;--glass-cover:#e6edd0;
- --glass-shine:#c9db8a;--glass-end:#698036;--glass-wave:#52682c33;
- --glass-shadow:#38461015;--glass-veil:#20281059;--glass-cell:#f1f3ea;
+ --glass-wash:radial-gradient(ellipse 96% 48% at 96% 4%,#d6b8ca,transparent 90%),linear-gradient(155deg,#f8f4f7,#e8e4e5);
+ --glass-text:#392f36;--glass-muted:#7d7078;--glass-base:#f8f4f7;
+ --glass-accent:#624955;--glass-action:linear-gradient(145deg,#926e83,#624955);
+ --glass-hour:#f2e3eb;--glass-tint:#eedee6;--glass-dot:#d2c8cd;
+ --glass-sheet:#f7eff3fa;--glass-folder:#694457;--glass-cover:#e9d8e0;
+ --glass-shine:#bd96ac;--glass-end:#785067;--glass-wave:#58334933;
+ --glass-shadow:#38213215;--glass-veil:#30202a59;--glass-cell:#eee8eb;
 }
 body[data-color-theme=plum] #calendar-stream{--glass-edge:#d6bfcb;--glass-cell:#fffafb;--ink:#412b37;--pane:#f7eff3f5;--glass-muted:#705763}
 body[data-color-theme=plum]:is(body,#view):is(body,#agenda):is(body,#calendar-stream) #view #calendar-stream .month-watermark{display:none!important}
@@ -335,4 +335,4 @@ body[data-color-theme=plum] #view .calendar-month .cal-cell:focus-visible{outlin
 @media(max-width:360px){
  body[data-color-theme=plum]:is(body,#view):is(body,#agenda) #calendar-top-tools#calendar-top-tools button{overflow:hidden!important;flex:1 1 0!important;min-width:0!important;height:44px!important}
 }
-body[data-color-theme=plum] #view #calendar-stream{background:linear-gradient(150deg,#485235,#303824)!important}
+body[data-color-theme=plum] #view #calendar-stream{background:linear-gradient(150deg,#624955,#392631)!important}
