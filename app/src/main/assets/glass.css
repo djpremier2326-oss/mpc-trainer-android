@@ -134,3 +134,102 @@ body[data-color-theme=glass] #view .home-date-strip button span{font-size:12px!i
 body[data-color-theme=glass] #view .home-date-strip button strong{font-size:20px!important}
 body[data-color-theme=glass] #view #violet-task-editor :is(input,textarea){background:white!important;color:#201d31!important;border:1px solid #d9d4e5!important}
 body[data-color-theme=glass] #view #violet-task-editor label{color:#423b56!important}
+
+/* Section headers and neutral panels */
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .toolbar,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .events-tools,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .wishes-heading,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .savings-top,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .betting-heading,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .note-full-head{
+ background:transparent!important;color:var(--ink)!important;box-shadow:none!important;border:none!important
+}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda)[data-view=week] .toolbar,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .events-tools,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .wishes-heading{
+ display:flex!important;flex-wrap:wrap!important;height:auto!important;max-height:none!important;margin:0!important;gap:8px!important;padding:14px 0!important;width:100%!important
+}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .toolbar:before,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .events-tools:before,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .wishes-heading:before,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .savings-top:before{
+ flex:0 0 100%;text-align:left;color:var(--ink);font-size:clamp(25px,7vw,32px);font-weight:750;letter-spacing:-1px;margin-bottom:6px
+}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda)[data-view=week] .toolbar:before{content:'Неделя';padding-left:14px}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .events-tools:before{content:'Напоминания'}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .wishes-heading:before{content:'Избранное'}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .wishes-heading h1{display:none!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .savings-top:before{content:'Накопления';color:white}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .savings-top{display:flex!important;flex-wrap:wrap!important;height:auto!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) :is(.empty-events,.wish-empty,.wish-card,.overview[data-day-color=none],.event-card,.saving-stats,.saving-details,.betting-slot,.betting-bank,.betting-history-item,.workout-rest,.note-rich,.note-full-status,.note-full-head,.note-format,.note-calendar-panel){
+ background:var(--pane)!important;color:var(--ink)!important;box-shadow:var(--glow)!important;border:0!important;border-radius:20px!important
+}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .empty-events{padding:24px 12px!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) :is(.permissions-ok,#notification-status,.dialog-note,.saving-caption,.preview-time,.note-full-status,.workout-intro,.workout-card small,.wish-why){color:#665e78!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .overview.today{outline:2px solid #8657ef!important;outline-offset:-2px}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .preview-line{border-color:#ece9f7!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .overview .color-trigger,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .toolbar .btn,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .toolbar input,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .wd-day button,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .wd-goals button,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #agenda-duration button,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .format-btn:not(.format-color){
+ border:0!important;background:#f0ebff!important;border-radius:13px!important;color:#503386!important;box-shadow:none!important
+}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .toolbar :is(.btn,input){background:white!important;min-height:40px!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .savings-top,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view .deposit[aria-pressed=true],body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .wd-goals button[aria-pressed=true],body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view .btn.primary:not(#savings-configure),body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view #violet-editor-done,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view .format-btn[aria-pressed=true]{
+ background:var(--grape)!important;color:white!important;border:0!important;box-shadow:0 4px 12px #7341d321!important
+}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .savings-top{padding:16px!important;margin:12px 0!important;border-radius:22px!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .savings-top :is(h2,small),body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .deposit[aria-pressed=true] :is(strong,small),body[data-color-theme=glass]:is(body,#view):is(body,#agenda) [data-wade-home=enter] small{color:white!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view .deposit[aria-pressed=false]{background:var(--pane)!important;color:#42355d!important;box-shadow:var(--glow)!important;border:0!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .deposit[aria-pressed=false] :is(strong,small){color:#493a64!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .saving-progress{background:#dcd3fb!important;border:0!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .saving-progress>*{background:var(--grape)!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .wd-track .lit{background:var(--purple)!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view .workout-rest{border:3px solid #bca3fe!important;color:#46238c!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .workout-page :is(select,input),body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view #note-title,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view .betting-page :is(input,textarea,select){
+ background:#faf9ff!important;color:var(--ink)!important;border:1px solid #e1dbf2!important;border-radius:14px!important
+}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .note-full-head{padding:8px!important;border-radius:0 0 20px 20px!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view .note-format{background:#ebe6fb!important;border-radius:15px!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view .note-format .format-btn:not(.format-color){background:white!important;color:#583b9b!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view .note-format .format-btn[aria-pressed=true]{background:var(--purple)!important;color:white!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view .note-rich{padding:16px!important;caret-color:#6838de}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view .note-full-status{border-radius:12px!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view #violet-task-editor{box-shadow:0 12px 80px #3620654d!important;border:1px solid white!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view #violet-task-editor :is(input,textarea):focus{outline:2px solid #9265fc!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view #violet-task-editor #violet-editor-close{border-radius:50%!important;background:#ebe6f8!important;color:var(--ink)!important;border:none!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view #violet-editor-done{border-radius:24px!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #agenda-duration button{min-height:36px!important}
+
+/* Dialogs share the same tint. Keep media, swatches and user colours intact. */
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) dialog:not(#calculator-dialog):not(#ice-menu-dialog):not([id*="viewer"]):not([id*="lightbox"]){
+ background:linear-gradient(145deg,#fbfafffa,#efebfffa)!important;color:var(--ink)!important;border:1px solid #fff!important;border-radius:24px!important;box-shadow:0 14px 48px #30205425!important
+}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) dialog::backdrop{background:#2c234965!important;backdrop-filter:blur(5px)}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) dialog .dialog-head,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) dialog .dialog-head h2{color:var(--ink)!important;background:none!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) dialog :is(.btn,.cal-option,.cal-primary,.settings-buttons button,.menu-preview-item,.palette-manage-entry,.theme-variant,.dialog-head button,.ice-time-grid button),body[data-color-theme=glass]:is(body,#view):is(body,#agenda) dialog :is(select,textarea,input:not([type=color],[type=checkbox],[type=radio],[type=range],[type=file])){
+ background:white!important;color:var(--ink)!important;border:1px solid #e7e1fa!important;border-radius:15px!important;box-shadow:var(--glow)!important
+}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) dialog .dialog-head button{border-radius:50%!important;background:#ebe7f6!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) dialog :is(.btn.primary,.calendar-save,.cal-primary,.ice-time-grid button.selected),body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #settings #themes-open{background:var(--grape)!important;color:white!important;border:0!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #theme-current{color:white!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) dialog :is(.danger,.cal-danger){color:#9e2950!important;background:#fdebf3!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) dialog :is(.theme-variant,.cal-option)[aria-pressed=true],body[data-color-theme=glass]:is(body,#view):is(body,#agenda) dialog .cal-option:has([aria-checked=true]){outline:2px solid #8451e8!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) dialog :is(input,select,textarea):focus-visible{outline:2px solid #8a58ef!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .btn:disabled{opacity:.55!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view .notes-media-toolbar,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view .workout-heading,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view .betting-heading{padding:14px 0!important;height:auto!important;background:transparent!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view .workout-back,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view .notes-media-empty,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) dialog .term-explanation,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) dialog .wish-photo-pick,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) dialog .main-menu-preview,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) dialog .swatch{
+ background:var(--pane)!important;color:var(--ink)!important;border:1px solid #e6dffa!important;border-radius:16px!important;box-shadow:var(--glow)!important
+}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view .workout-back{min-height:42px!important;padding:0 12px!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view .notes-media-empty{padding:28px 14px!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) dialog .swatch[aria-pressed=true]{outline:2px solid var(--purple)!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view .event-bell.bell-on,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view .workout-card-top span{color:var(--purple)!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view #agenda .violet-event-actions,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view #agenda .violet-event-actions button{
+ background:#f0ebff!important;color:#513487!important
+}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view #agenda .violet-event-actions .violet-delete-task{color:#aa2853!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view #agenda .violet-event-actions small{color:inherit!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view .workout-preview b{min-width:0!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view .workout-card-top{flex-wrap:wrap}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view .workout-rest-area{padding-bottom:18px}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view .wishes-heading-actions{display:flex!important;flex-wrap:wrap!important;gap:6px!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view .wishes-heading-actions button{flex:auto!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view .notes-media-toolbar{flex-wrap:wrap!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view #day-find{margin:0 12px 8px!important;color:var(--purple)!important}
+body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view .workout-page h1{letter-spacing:-.7px}
+@media(max-width:360px){
+ body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #calendar-top-tools button{padding:0 8px!important;gap:4px!important}
+ body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #calendar-top-tools button span{font-size:12px!important}
+ body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .tabs .tab span{font-size:10px!important}
+ body[data-color-theme=glass]:is(body,#view):is(body,#agenda) .toolbar .btn,body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view .events-tools button{padding-inline:7px!important;font-size:12px!important}
+ body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view .workout-heading h1{font-size:22px!important}
+ body[data-color-theme=glass]:is(body,#view):is(body,#agenda) #view .agenda-tools button{padding-inline:3px!important;gap:3px!important}
+}

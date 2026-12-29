@@ -1461,3 +1461,23 @@ test('Planner 213 Glass persists and keeps the planner accessible',async()=>{
   assert.deepEqual(errors,[]);
  }finally{await context.close()}
 });
+
+test('Planner 213 Glass secondary pages, panels and return to Ice',async()=>{
+ const {page,context,errors}=await open();
+ try{
+  await page.setViewportSize({width:320,height:710});
+  await page.evaluate(()=>{renderThemePicker();document.querySelector('[data-theme-variant=glass]').click()});
+  for(const [name,trigger,dialog] of [['week'],['wishes','[data-wish-add]','#wish-editor'],['savings','#savings-configure','#savings-settings'],['events','#event-add','#reminder-dialog'],['day','#copy-open','#copy-dialog'],['calendar','#calendar-switch','#calendar-list'],['workout'],['photos'],['betting']]){
+   await page.evaluate(name=>navigate(iso(),name),name);
+   assert.ok(await page.isVisible('#view'),name);
+   if(trigger){
+    await page.locator(trigger).first().click();
+    assert.ok(await page.isVisible(dialog),name);
+    await page.evaluate(id=>$(id.slice(1)).close(),dialog);
+   }
+  }
+  await page.evaluate(()=>{navigate(iso(),'day');renderThemePicker();document.querySelector('[data-theme-variant=ice]').click()});
+  assert.equal(await page.getAttribute('body','data-variant'),'ice');
+  assert.deepEqual(errors,[]);
+ }finally{await context.close()}
+});
