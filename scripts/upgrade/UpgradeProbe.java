@@ -52,7 +52,27 @@ public class UpgradeProbe extends Instrumentation {
                 Thread.sleep(250);status=js(activity,"window.probeResult");
                 if(!"\"pending\"".equals(status))break;
             }
-            if("2.3.217".equals(version)&&"\"PASS\"".equals(status)){
+            if("2.3.218".equals(version)&&"\"PASS\"".equals(status)){
+                js(activity,"renderThemePicker();document.querySelector('[data-theme-variant=mint]').click();true");
+                for(String section:new String[]{"day","calendar","notes","day"}){
+                    js(activity,"navigate(iso(),'"+section+"');true");
+                    Thread.sleep(450);
+                    int[] pos=new int[2];
+                    runOnMainSync(()->{
+                        Window win=activity.getWindow();
+                        find(win.getDecorView()).getLocationOnScreen(pos);
+                        if((win.getDecorView().getSystemUiVisibility() & View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR)!=0)pos[1]=-1;
+                    });
+                    if(pos[1]<=0)throw new Exception("Mint status icons or inset "+pos[1]);
+                    android.graphics.Bitmap shot=getUiAutomation().takeScreenshot();
+                    int y=pos[1]-2;
+                    int left=shot.getPixel(shot.getWidth()/4,y);
+                    int right=shot.getPixel(shot.getWidth()*3/4,y);
+                    shot.recycle();
+                    if(android.graphics.Color.green(right)-android.graphics.Color.green(left)<10 ||
+                        android.graphics.Color.green(right)>90)
+                        throw new Exception("Mint status gradient "+section+" "+Integer.toHexString(left)+" "+Integer.toHexString(right));
+                }
                 for(String name:new String[]{"plum","silver","rhythm","violet"}){
                     String rgb=js(activity,"renderThemePicker();document.querySelector('[data-theme-variant="+name+"]').click();getComputedStyle($('agenda-bar')).backgroundColor");
                     String[] parts=rgb.substring(rgb.indexOf('(')+1,rgb.indexOf(')')).split(",");

@@ -1586,3 +1586,17 @@ test('Planner 217 both Glass calendars use the original Violet day layout',async
   }
  }finally{await context.close()}
 });
+
+test('Planner 218 Mint uses its own Android chrome on launch and tab switches',async()=>{
+ const {page,context}=await open();
+ try{
+  await page.evaluate(()=>{renderThemePicker();document.querySelector('[data-theme-variant=mint]').click()});
+  await page.reload();await page.waitForFunction(()=>document.documentElement.dataset.appReady==='true');
+  for(const name of ['day','calendar','notes','photos','workout','events','week','savings','wishes','day']){
+   const status=await page.evaluate(name=>{navigate(iso(),name);return statusColors.at(-1)},name);
+   assert.deepEqual(status,{color:'#101418',dark:true},name);
+  }
+  await page.evaluate(()=>{renderThemePicker();document.querySelector('[data-theme-variant=violet]').click()});
+  assert.equal(await page.evaluate(()=>statusColors.at(-1).color),'#000000');
+ }finally{await context.close()}
+});

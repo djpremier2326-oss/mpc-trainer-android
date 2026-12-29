@@ -53,6 +53,7 @@ public class PlannerActivity extends Activity {
     private Integer statusBarOverride;
     private long statusBarUpdate;
     private boolean statusBarDark;
+    private boolean defaultStatusContrast;
     private String lastNotificationStatus;
     private android.widget.FrameLayout root;
     private String pendingOpenDate;
@@ -83,6 +84,7 @@ public class PlannerActivity extends Activity {
         }
         pendingWorkout=getIntent().getBooleanExtra("openWorkout",false);
         pendingOpenDate=getIntent().getStringExtra("openDate");pendingReminderId=getIntent().getStringExtra("openReminderId");
+        if(Build.VERSION.SDK_INT>=29)defaultStatusContrast=getWindow().isStatusBarContrastEnforced();
         int background=appearance.getInt("background",STARTUP_BACKGROUND);
         applyNativeTheme(background,appearance.getBoolean("dark",!BuildConfig.FRIEND_SHIFT));
         root=new android.widget.FrameLayout(this);
@@ -222,8 +224,21 @@ public class PlannerActivity extends Activity {
         if(activityResumed)web.onResume();else web.onPause();
         web.loadUrl("file:///android_asset/index.html");
     }
+    // Mirror the horizontal colour stops at the top of the Mint radial wash.
+    // The WebView keeps its normal system insets, including on cutout devices.
+    private boolean mintChrome(){return nativeDark && nativeThemeColor==0xff101418;}
+    private android.graphics.drawable.Drawable windowSurface(){
+        if(!mintChrome())return new android.graphics.drawable.ColorDrawable(nativeThemeColor);
+        return new android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+            new int[]{0xff13171c,0xff131b1e,0xff132123,0xff132527,0xff142a2a,
+                      0xff142f2e,0xff153431,0xff153936,0xff163d39,0xff17423c,0xff163d39});
+    }
     private void applyNativeTheme(int color,boolean dark){
         if(nativeThemeInitialized&&nativeThemeColor==color&&nativeDark==dark)return;
+        // Do not replay a pending WebView header callback from the previous palette.
+        statusBarUpdate++;
+        statusBarOverride=null;
         nativeThemeInitialized=true;nativeThemeColor=color;nativeDark=dark;
         // During startup, only update the offscreen planner surface. Changing the
         // window/system bars now exposes a bright frame beneath the launch splash.
@@ -234,16 +249,18 @@ public class PlannerActivity extends Activity {
     private void applyWindowTheme(){
         if(isFinishing()||isDestroyed())return;
         if(root!=null)root.setBackgroundColor(nativeThemeColor);
-        getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(nativeThemeColor));
-        getWindow().setStatusBarColor(nativeThemeColor);getWindow().setNavigationBarColor(nativeThemeColor);
+        getWindow().setBackgroundDrawable(windowSurface());
+        getWindow().setNavigationBarColor(nativeThemeColor);
         getWindow().getDecorView().setSystemUiVisibility(nativeDark?0:View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR|View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         applyStatusBarColor();
     }
     private void applyStatusBarColor(){
         if(!pageReady||isFinishing()||isDestroyed())return;
-        getWindow().setStatusBarColor(statusBarOverride==null?nativeThemeColor:statusBarOverride);
+        if(Build.VERSION.SDK_INT>=29)getWindow().setStatusBarContrastEnforced(defaultStatusContrast && !mintChrome());
+        int header=statusBarOverride==null?nativeThemeColor:statusBarOverride;
+        getWindow().setStatusBarColor(mintChrome()?Color.TRANSPARENT:header);
         int flags=getWindow().getDecorView().getSystemUiVisibility();
-        boolean dark=statusBarOverride==null?nativeDark:statusBarDark;
+        boolean dark=mintChrome() || (statusBarOverride==null?nativeDark:statusBarDark);
         getWindow().getDecorView().setSystemUiVisibility(dark?flags&~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR:flags|View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
     }
     private void finishStartup(){
