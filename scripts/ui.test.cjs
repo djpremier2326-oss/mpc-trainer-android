@@ -1503,3 +1503,32 @@ test('Planner 214 Glass marks today independently and refreshes menu icons',asyn
   assert.equal(await page.locator('.tabs .glass-icon').count(),0);
  }finally{await context.close()}
 });
+
+test('Planner 215 Glass dock insets and add button scale together',async()=>{
+ const {page,context}=await open();
+ try{
+  await page.evaluate(()=>{state.prefs.mainMenu=['day','calendar','notes'];renderThemePicker();document.querySelector('[data-theme-variant=glass]').click()});
+  for(const width of [320,360,393,430]){
+   await page.setViewportSize({width,height:820});
+   for(const name of ['day','calendar','notes']){
+    const metrics=await page.evaluate(name=>{
+     navigate(iso(),name);
+     const rect=q=>document.querySelector(q).getBoundingClientRect();
+     const nav=rect('.tabs'),active=rect('.tabs .tab.active');
+     const result=[rect('.tabs .tab').left-nav.left,active.top-nav.top,nav.bottom-active.bottom,nav.height];
+     if(name==='day'){
+      const add=rect('#violet-add-task');
+      result.push(add.width,add.height,rect('#agenda').bottom-add.bottom);
+     }
+     return result.map(Math.round);
+    },name);
+    const expected=[5,5,5,Math.min(70,Math.max(58,width*.1726))];
+    if(name==='day')expected.push(Math.min(52,Math.max(41,width*.1252)),Math.min(43,Math.max(34,width*.1032)),6);
+    assert.deepEqual(metrics,expected.map(Math.round),name+width);
+   }
+  }
+  await page.evaluate(()=>navigate(iso(),'day'));
+  await page.tap('#violet-add-task');
+  assert.ok(await page.isVisible('#violet-editor-text'));
+ }finally{await context.close()}
+});
