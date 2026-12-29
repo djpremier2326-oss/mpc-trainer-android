@@ -43,8 +43,6 @@ jobs:
         with:
           name: offline-planner-2.3.221
           path: raspisanie-2.3.221.apk
-      - name: Run vault unit tests
-        run: gradle :app:testDebugUnitTest --tests '*DataVaultTest' --tests '*PhotoExportSessionTest'
       - uses: actions/checkout@v4
         with:
           ref: apk-downloads
@@ -73,3 +71,9 @@ jobs:
             plum.png
             glass.png
             mint.png
+      - name: Run vault unit tests
+        run: |
+          for repo in https://repo.maven.apache.org/maven2 https://maven-central.storage-download.googleapis.com/maven2 https://repo1.maven.org/maven2; do
+            if JAVA_TOOL_OPTIONS="-Drobolectric.dependency.repo.url=$repo" gradle :app:testDebugUnitTest --tests '*DataVaultTest' --tests '*PhotoExportSessionTest' --info; then exit 0; fi
+          done
+          exit 1
