@@ -1244,7 +1244,7 @@ test('Planner 208 Android status bar follows actual date header including icon c
    const checks=await page.evaluate(id=>{
     renderThemePicker();document.querySelector('[data-theme-variant="'+id+'"]').click();
     const check=()=>{
-     if(id==='plum')return [statusColors.at(-1),{color:'#392631',dark:true}];
+     if(id==='plum')return [statusColors.at(-1),{color:'#f8f9f3',dark:false}];
      const rgb=getComputedStyle($('agenda-bar')).backgroundColor.match(/\d+/g);
      const hex='#'+rgb.map(n=>Number(n).toString(16).padStart(2,'0')).join('');
      return [statusColors.at(-1),{color:hex,dark:!['graphite','rhythm'].includes(id)}];
@@ -1622,7 +1622,7 @@ test('Planner 219 Plum shares Glass menu and preserves custom color under today 
  }finally{await context.close()}
 });
 
-test('Planner 220 Plum day keeps Glass layout and a transparent week',async()=>{
+test('Planner 220 Olive day keeps Glass layout and a transparent week',async()=>{
  const {page,context}=await open();
  try{
   const layouts=[];

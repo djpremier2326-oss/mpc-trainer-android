@@ -12,7 +12,7 @@ replace("t=plum?", "t=silver?['Серебро','#e5e5e5','#fafbfc','#202124','#6
 replace("l=plum?", "l=silver?['#2b2b2b','#fafbfc','#d4e3fd','#202124','#b6bbc3','#f2f3f5','#c6c9ce']:plum?")
 replace("document.body.dataset.colorTheme=plum?", "document.body.dataset.colorTheme=silver?'silver':plum?")
 replace("$('theme-current').textContent=plum?", "$('theme-current').textContent=silver?'Серебро':plum?")
-replace("['plum','Слива']].map", "['plum','Слива'],['silver','Серебро']].map")
+replace("['plum','Олива']].map", "['plum','Олива'],['silver','Серебро']].map")
 s=s.replace("['aurora','indigo','plum']", "['aurora','indigo','plum','silver']")
 replace("bg=appearance?.colorTheme==='silver'", "bg=appearance?.colorTheme==='mint'&&variant==='violet'?'#101418':appearance?.colorTheme==='glass'&&variant==='violet'?'#eee9fc':appearance?.colorTheme==='silver'")
 replace("const silver=p.variant", "const mint=p.variant==='violet'&&p.colorTheme==='mint',glass=p.variant==='violet'&&p.colorTheme==='glass',silver=p.variant")
