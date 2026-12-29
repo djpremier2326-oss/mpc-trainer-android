@@ -1621,3 +1621,21 @@ test('Planner 219 Plum shares Glass menu and preserves custom color under today 
   assert.equal(await page.locator('.cal-cell.today:not(.outside)').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(178, 245, 34)');
  }finally{await context.close()}
 });
+
+test('Planner 220 Plum day keeps Glass layout and a transparent week',async()=>{
+ const {page,context}=await open();
+ try{
+  const layouts=[];
+  for(const id of ['glass','plum']){
+   layouts.push(await page.evaluate(id=>{
+    renderThemePicker();document.querySelector('[data-theme-variant='+id+']').click();navigate(iso(),'day');
+    return ['#agenda-bar','.home-date-strip','.agenda-tools','#agenda','#violet-add-task','.tabs'].map(selector=>{
+     const node=document.querySelector(selector),r=node.getBoundingClientRect();
+     return [r.left,r.top,r.width,r.height];
+    });
+   },id));
+  }
+  assert.deepEqual(layouts[1],layouts[0]);
+  assert.equal(await page.locator('.home-date-strip').evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
+ }finally{await context.close()}
+});

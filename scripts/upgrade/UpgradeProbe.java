@@ -52,7 +52,7 @@ public class UpgradeProbe extends Instrumentation {
                 Thread.sleep(250);status=js(activity,"window.probeResult");
                 if(!"\"pending\"".equals(status))break;
             }
-            if("2.3.219".equals(version)&&"\"PASS\"".equals(status)){
+            if("2.3.220".equals(version)&&"\"PASS\"".equals(status)){
                 for(String palette:new String[]{"mint","plum"}){
                 js(activity,"renderThemePicker();document.querySelector('[data-theme-variant="+palette+"]').click();true");
                 for(String section:new String[]{"day","calendar","notes","day"}){

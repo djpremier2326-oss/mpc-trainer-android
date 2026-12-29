@@ -310,7 +310,6 @@ body[data-color-theme=plum]{
 --glass-paper:#fffafb;--glass-cell:#fffafb;--glass-pane:#f7eff3f5;--glass-text:#412b37;--glass-muted:#705763;--glass-edge:#d6bfcb;--glass-tint:#eedee6;--glass-accent:#624955;--glass-action:linear-gradient(145deg,#8e687c,#593347);--glass-hour:#f2e3eb;--glass-sheet:#f7eff3f7;--glass-veil:#30202a88;--glass-dot:#aa8e9c;--glass-shadow:#38213215;
 }
 body[data-color-theme=plum]:is(body,#view):is(body,#agenda):is(body,#calendar-stream) #view #agenda-bar span,body[data-color-theme=plum]:is(body,#view):is(body,#agenda):is(body,#calendar-stream) #view .notes-tools:before,body[data-color-theme=plum]:is(body,#view):is(body,#agenda):is(body,#calendar-stream) #calendar-top-tools#calendar-top-tools#calendar-top-tools:before{color:white!important}
-body[data-color-theme=plum]:is(body,#view):is(body,#agenda):is(body,#calendar-stream) #view .home-date-strip{background:#f7eff3f2!important;border-radius:22px!important;padding-block:6px!important;margin-bottom:10px}
 body[data-color-theme=plum]:is(body,#view):is(body,#agenda):is(body,#calendar-stream) #view #calendar-stream .month-watermark{display:none!important}
 body[data-color-theme=plum]:is(body,#view):is(body,#agenda):is(body,#calendar-stream) #ice-menu-dialog#ice-menu-dialog #ice-tools-list button strong{color:#412b37!important}
 body[data-color-theme=plum]:is(body,#view):is(body,#agenda):is(body,#calendar-stream) #ice-menu-dialog#ice-menu-dialog #ice-tools-list{background:#fffafbe8!important}
@@ -343,3 +342,25 @@ body[data-color-theme=plum]:is(body,#view):is(body,#agenda) #calculator-dialog #
 @media(max-width:360px){
  body[data-color-theme=plum]:is(body,#view):is(body,#agenda) #calendar-top-tools#calendar-top-tools button{overflow:hidden!important;flex:1 1 0!important;min-width:0!important;height:44px!important}
 }
+
+/* Plum day only. */
+body[data-color-theme=plum] .violet-event-home{
+ --ink:#fff8fc;--purple:#ebd7ff;--glass-accent:#d7afff;--glass-muted:#e4ceda;
+ --glass-edge:#ffe7f224;--glass-tint:#ffb5d728;--glass-dot:#ffffff47;
+ --glass-text:var(--ink);--glass-cell:#ffffff16;--glass-sheet:#291c26eb;
+ --pane:linear-gradient(125deg,#342e4d96,#181828ad);
+ --glow:inset 0 1px 0 #fff4fa38,inset 0 0 0 1px #fff3fa14,0 6px 20px #19091421;
+}
+body[data-color-theme=plum] #view .violet-event-home{
+ --u-line:#ffedf52b;--u-ink:var(--ink);--day-field:transparent;--day-accent:var(--purple);
+ --glass-paper:transparent;--glass-hour:#bd94ff36;
+ background:radial-gradient(ellipse at 2% 85%,#7051ad64,transparent 58%),linear-gradient(transparent 0%,#221931bc 20%,#100f1ded)!important;
+}
+body[data-color-theme=plum] #view .home-date-strip button:not([aria-current]) span{color:#ebd8e2!important}
+body[data-color-theme=plum] #view :is(.home-date-strip button[aria-current=date],#violet-add-task){
+ --grape:linear-gradient(140deg,#ecd8ff,#b995f1);--glass-on:#2b1849;--glass-shadow:#200a1945
+}
+body[data-color-theme=plum] #view :is(#agenda,.agenda-tools){backdrop-filter:blur(16px) saturate(130%)}
+body[data-color-theme=plum] #view #agenda .violet-event-wrap:not(.revealed) .violet-event-actions{visibility:hidden}
+body[data-color-theme=plum] #view #agenda .violet-event-wrap.revealed .violet-event-card.plain{--glass-paper:#302840}
+body[data-color-theme=plum] #view #agenda .agenda-free:not(.in-progress) time{color:#ead9e1!important}
