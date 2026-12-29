@@ -305,19 +305,23 @@ body[data-color-theme=mint] main .toolbar #prev,
 body[data-color-theme=mint] main .toolbar #next{color:var(--glass-text)!important}
 body[data-color-theme=mint] #view .saving-progress i{background:var(--glass-action)!important}
 body[data-color-theme=mint] #view .saving-progress{background:#364047!important}
-
-/* Keep the stored plum key. Inherit all layout from Glass. */
 body[data-color-theme=plum]{
- --glass-wash:radial-gradient(ellipse 96% 48% at 96% 4%,#d6b8ca,transparent 90%),linear-gradient(155deg,#f8f4f7,#e8e4e5);
- --glass-text:#392f36;--glass-muted:#7d7078;--glass-base:#f8f4f7;
- --glass-accent:#624955;--glass-action:linear-gradient(145deg,#926e83,#624955);
- --glass-hour:#f2e3eb;--glass-tint:#eedee6;--glass-dot:#d2c8cd;
+--glass-wash:radial-gradient(ellipse at 92% 0%,#765766,transparent 58%),linear-gradient(145deg,#392631,#523845);
+--glass-paper:#fffafb;--glass-cell:#fffafb;--glass-pane:#f7eff3f5;--glass-text:#412b37;--glass-muted:#705763;--glass-edge:#d6bfcb;--glass-tint:#eedee6;--glass-accent:#624955;--glass-action:linear-gradient(145deg,#8e687c,#593347);--glass-hour:#f2e3eb;--glass-sheet:#f7eff3f7;--glass-veil:#30202a88;--glass-dot:#aa8e9c;--glass-shadow:#38213215;
+}
+body[data-color-theme=plum]:is(body,#view):is(body,#agenda):is(body,#calendar-stream) #view #agenda-bar span,body[data-color-theme=plum]:is(body,#view):is(body,#agenda):is(body,#calendar-stream) #view .notes-tools:before,body[data-color-theme=plum]:is(body,#view):is(body,#agenda):is(body,#calendar-stream) #calendar-top-tools#calendar-top-tools#calendar-top-tools:before{color:white!important}
+body[data-color-theme=plum] #view .home-date-strip{--ink:#fff8fb;--glass-dot:#fff8fb55;--glass-accent:#f5c5df}
+body[data-color-theme=plum]:is(body,#view):is(body,#agenda):is(body,#calendar-stream) #view #calendar-stream .month-watermark{display:none!important}
+body[data-color-theme=plum]:is(body,#view):is(body,#agenda):is(body,#calendar-stream) #ice-menu-dialog#ice-menu-dialog #ice-tools-list button strong{color:#412b37!important}
+body[data-color-theme=plum]:is(body,#view):is(body,#agenda):is(body,#calendar-stream) #ice-menu-dialog#ice-menu-dialog #ice-tools-list{background:#fffafbe8!important}
+body[data-color-theme=plum]:is(body,#view):is(body,#agenda):is(body,#calendar-stream) #ice-menu-dialog#ice-menu-dialog #ice-tools-list button>span:first-child .glass-icon{color:#624955!important}
+body[data-color-theme=plum]:is(body,#view):is(body,#agenda):is(body,#calendar-stream) #ice-menu-dialog#ice-menu-dialog #ice-tools-list button>span:first-child{background:#f0e2e9!important}
+body[data-color-theme=plum]:is(body,#view):is(body,#agenda):is(body,#calendar-stream) #ice-menu-dialog#ice-menu-dialog{border-color:#d6bfcb!important}
+body[data-color-theme=plum]{
  --glass-sheet:#f7eff3fa;--glass-folder:#694457;--glass-cover:#e9d8e0;
  --glass-shine:#bd96ac;--glass-end:#785067;--glass-wave:#58334933;
- --glass-shadow:#38213215;--glass-veil:#30202a59;--glass-cell:#eee8eb;
+ --glass-base:#392631;--glass-on:white;--glass-alert:#ffe4eb;
 }
-body[data-color-theme=plum] #calendar-stream{--glass-edge:#d6bfcb;--glass-cell:#fffafb;--ink:#412b37;--pane:#f7eff3f5;--glass-muted:#705763}
-body[data-color-theme=plum]:is(body,#view):is(body,#agenda):is(body,#calendar-stream) #view #calendar-stream .month-watermark{display:none!important}
 body[data-color-theme=plum] #view #calendar-stream .calendar-month .cal-cell.today[data-date]{
  outline:none!important;box-shadow:none!important
 }
@@ -332,7 +336,10 @@ body[data-color-theme=plum] #view #calendar-stream .calendar-month .cal-cell.out
  background:#eee6ea!important;color:#94828c!important
 }
 body[data-color-theme=plum] #view .calendar-month .cal-cell:focus-visible{outline:2px solid #624955!important}
+/* Text directly over the dark Plum background */
+body[data-color-theme=plum]:is(body,#view):is(body,#agenda):is(body,#calendar-stream) #view :is(.workout-heading h1,.workout-intro,.workout-page>p,.wd>h2,.wd>h3,.wd>label,.notes-album-name,.notes-album-count,.permissions-ok,.permissions-needed,.saving-caption,.saving-legend,.wishes-heading h1,.events-tools h1),
+body[data-color-theme=plum]:is(body,#view):is(body,#agenda):is(body,#calendar-stream) :is(.wishes-heading,.toolbar,.events-tools):before,
+body[data-color-theme=plum]:is(body,#view):is(body,#agenda) #calculator-dialog #note-calculator :is(.calc-head span,#calc-expression){color:white!important;opacity:1!important}
 @media(max-width:360px){
  body[data-color-theme=plum]:is(body,#view):is(body,#agenda) #calendar-top-tools#calendar-top-tools button{overflow:hidden!important;flex:1 1 0!important;min-width:0!important;height:44px!important}
 }
-body[data-color-theme=plum] #view #calendar-stream{background:linear-gradient(150deg,#624955,#392631)!important}

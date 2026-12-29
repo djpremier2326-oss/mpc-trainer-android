@@ -227,10 +227,10 @@ public class PlannerActivity extends Activity {
     // Mirror the horizontal colour stops at the top of the Mint radial wash.
     // The WebView keeps its normal system insets, including on cutout devices.
     private boolean mintChrome(){return nativeDark && nativeThemeColor==0xff101418;}
-    private boolean plumChrome(){return !nativeDark && nativeThemeColor==0xfff8f4f7;}
+    private boolean plumChrome(){return nativeDark && nativeThemeColor==0xff392631;}
     private boolean gradientChrome(){return mintChrome()||plumChrome();}
     private android.graphics.drawable.Drawable windowSurface(){
-        if(plumChrome())return new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,new int[]{0xfff8f4f7,0xfff6f1f5,0xfff2ebf0,0xffefe4eb,0xffebdee6,0xffe8d8e1,0xffe4d2dd,0xffe1cbd8,0xffdec6d4,0xffdac0d0,0xffd9bdce});
+        if(plumChrome())return new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,new int[]{0xff392631,0xff3a2632,0xff3f2b36,0xff47313d,0xff4e3743,0xff563d4a,0xff5d4350,0xff644956,0xff6b4e5c,0xff725463,0xff745564});
         if(!mintChrome())return new android.graphics.drawable.ColorDrawable(nativeThemeColor);
         return new android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
@@ -263,7 +263,7 @@ public class PlannerActivity extends Activity {
         int header=statusBarOverride==null?nativeThemeColor:statusBarOverride;
         getWindow().setStatusBarColor(gradientChrome()?Color.TRANSPARENT:header);
         int flags=getWindow().getDecorView().getSystemUiVisibility();
-        boolean dark=gradientChrome()?nativeDark: (statusBarOverride==null?nativeDark:statusBarDark);
+        boolean dark=gradientChrome() || (statusBarOverride==null?nativeDark:statusBarDark);
         getWindow().getDecorView().setSystemUiVisibility(dark?flags&~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR:flags|View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
     }
     private void finishStartup(){

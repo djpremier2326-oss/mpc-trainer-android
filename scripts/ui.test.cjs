@@ -1244,7 +1244,7 @@ test('Planner 208 Android status bar follows actual date header including icon c
    const checks=await page.evaluate(id=>{
     renderThemePicker();document.querySelector('[data-theme-variant="'+id+'"]').click();
     const check=()=>{
-     if(id==='plum')return [statusColors.at(-1),{color:'#f8f4f7',dark:false}];
+     if(id==='plum')return [statusColors.at(-1),{color:'#392631',dark:true}];
      const rgb=getComputedStyle($('agenda-bar')).backgroundColor.match(/\d+/g);
      const hex='#'+rgb.map(n=>Number(n).toString(16).padStart(2,'0')).join('');
      return [statusColors.at(-1),{color:hex,dark:!['graphite','rhythm'].includes(id)}];
@@ -1629,7 +1629,7 @@ test('Planner 220 Plum day keeps Glass layout and a transparent week',async()=>{
   for(const id of ['glass','plum']){
    layouts.push(await page.evaluate(id=>{
     renderThemePicker();document.querySelector('[data-theme-variant='+id+']').click();navigate(iso(),'day');
-    return ['#agenda-bar','.home-date-strip','.agenda-tools','#agenda','#violet-add-task','.tabs'].map(selector=>{
+    return ['#agenda-bar','.home-date-strip','.home-date-strip button[aria-current=date]','.agenda-tools','#copy-open','#clear-day-open','#agenda','#violet-add-task','.tabs'].map(selector=>{
      const node=document.querySelector(selector),r=node.getBoundingClientRect();
      return [r.left,r.top,r.width,r.height];
     });

@@ -5,9 +5,9 @@ def replace(old,new):
  global s
  assert old in s,'Plum registration marker missing: '+old[:80]
  s=s.replace(old,new,1)
-replace("bg=appearance?.colorTheme==='indigo'", "bg=appearance?.colorTheme==='plum'&&variant==='violet'?'#f8f4f7':appearance?.colorTheme==='indigo'")
+replace("bg=appearance?.colorTheme==='indigo'", "bg=appearance?.colorTheme==='plum'&&variant==='violet'?'#392631':appearance?.colorTheme==='indigo'")
 replace("const indigo=p.variant==='violet'", "const plum=p.variant==='violet'&&p.colorTheme==='plum',indigo=p.variant==='violet'")
-replace("t=indigo?", "t=plum?['Слива','#f8f4f7','#f7f4f3','#392f36','#7d7078','#d2c8cd','#624955',false]:indigo?")
+replace("t=indigo?", "t=plum?['Слива','#392631','#f7f4f3','#392f36','#7d7078','#d2c8cd','#624955',true]:indigo?")
 replace("l=indigo?", "l=plum?['#624955','#f7f4f3','#fffdfb','#392f36','#d2c8cd','#eee8eb','#d2c8cd']:indigo?")
 replace("document.body.dataset.colorTheme=indigo?", "document.body.dataset.colorTheme=plum?'plum':indigo?")
 replace("$('theme-current').textContent=indigo?", "$('theme-current').textContent=plum?'Слива':indigo?")

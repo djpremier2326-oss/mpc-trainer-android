@@ -62,7 +62,7 @@ public class UpgradeProbe extends Instrumentation {
                     runOnMainSync(()->{
                         Window win=activity.getWindow();
                         find(win.getDecorView()).getLocationOnScreen(pos);
-                        if((win.getDecorView().getSystemUiVisibility() & View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR)!=0 != palette.equals("plum"))pos[1]=-1;
+                        if((win.getDecorView().getSystemUiVisibility() & View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR)!=0)pos[1]=-1;
                     });
                     if(pos[1]<=0)throw new Exception(palette+" status icons or inset "+pos[1]);
                     android.graphics.Bitmap shot=getUiAutomation().takeScreenshot();
@@ -70,8 +70,8 @@ public class UpgradeProbe extends Instrumentation {
                     int left=shot.getPixel(shot.getWidth()/4,y);
                     int right=shot.getPixel(shot.getWidth()*3/4,y);
                     shot.recycle();
-                    int delta=android.graphics.Color.green(right)-android.graphics.Color.green(left);
-                    if(palette.equals("plum")?delta>-8||android.graphics.Color.green(right)<180:delta<10||android.graphics.Color.green(right)>90)
+                    if(android.graphics.Color.green(right)-android.graphics.Color.green(left)<10 ||
+                        android.graphics.Color.green(right)>90)
                         throw new Exception(palette+" status gradient "+section+" "+Integer.toHexString(left)+" "+Integer.toHexString(right));
                 }
                 }
