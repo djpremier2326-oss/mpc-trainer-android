@@ -1492,9 +1492,9 @@ test('Planner 214 Glass marks today independently and refreshes menu icons',asyn
    const info=await page.evaluate(()=>{
     const cell=document.querySelector('.cal-cell.today:not(.outside)'),num=cell.querySelector('.calendar-date-number');
     const gap=cell.getBoundingClientRect().right-num.getBoundingClientRect().right;
-    return [cell.classList.contains('chosen'),getComputedStyle(cell).backgroundColor,getComputedStyle(num).boxShadow,gap>=5&&gap<=10];
+    return [cell.classList.contains("chosen"),getComputedStyle(num).backgroundColor,getComputedStyle(num).color,gap>=0&&gap<=10];
    });
-   assert.deepEqual(info,[false,'rgb(115, 55, 228)','none',true]);
+   assert.deepEqual(info,[false,'rgb(0, 0, 0)','rgb(255, 255, 255)',true]);
   }
   await page.evaluate(()=>{iceMarks().days[iso()]='green';navigate(iso(),'calendar');openIceMenu()});
   assert.equal(await page.locator('.cal-cell.today:not(.outside)').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(178, 245, 34)');
@@ -1560,5 +1560,29 @@ test('Planner 216 Mint persists, shares Glass date geometry and preserves custom
   await choose('glass');
   assert.equal(await page.getAttribute('body','data-dark'),'false');
   assert.deepEqual(errors,[]);
+ }finally{await context.close()}
+});
+
+test('Planner 217 both Glass calendars use the original Violet day layout',async()=>{
+ const {page,context}=await open();
+ try{
+  await page.clock.setFixedTime(new Date('2026-12-29T12:00:00+03:00'));
+  for(const width of [320,360,393,480]){
+   await page.setViewportSize({width,height:820});
+   let reference;
+   for(const id of ['violet','glass','mint']){
+    const metrics=await page.evaluate(async id=>{
+     renderThemePicker();document.querySelector('[data-theme-variant="'+id+'"]').click();
+     state.prefs.calendarDayNotes={'2026-12-23':{text:'3000'}};
+     navigate(iso(),'calendar');await document.fonts.ready;
+     const month=$('cal-2026-12'),origin=month.getBoundingClientRect();
+     return [...month.querySelectorAll('.cal-grid,.weekday,.cal-cell,.calendar-date-number,.cal-count,.calendar-day-text')].map(el=>{
+      const s=getComputedStyle(el),b=el.getBoundingClientRect();
+      return [b.x-origin.x,b.y-origin.y,b.width,b.height,s.gap,s.padding,s.fontSize,s.fontWeight,s.lineHeight,s.borderWidth,s.borderRadius,s.outlineStyle,s.outlineWidth];
+     });
+    },id);
+    if(!reference)reference=metrics;else assert.deepEqual(metrics,reference,id+' '+width);
+   }
+  }
  }finally{await context.close()}
 });
