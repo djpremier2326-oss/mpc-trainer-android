@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">SMOKY STUDIO</string>
+    <style name="StudioTheme" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#151719</item>
+        <item name="android:statusBarColor">#151719</item>
+        <item name="android:navigationBarColor">#151719</item>
+        <item name="android:colorAccent">#FFB251</item>
+    </style>
+</resources>

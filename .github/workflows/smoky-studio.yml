@@ -1,0 +1,41 @@
+name: SMOKY STUDIO
+on:
+  workflow_dispatch:
+  push:
+    paths: ['audio-studio/**', '.github/workflows/smoky-studio.yml']
+  pull_request:
+    paths: ['audio-studio/**', '.github/workflows/smoky-studio.yml']
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: audio-studio
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+      - run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;27.0.12077973" "cmake;3.22.1"
+      - name: Test and build APK
+        env:
+          STORE_B64: ${{ github.event_name == 'workflow_dispatch' && secrets.SMOKY_STORE_B64 || '' }}
+          SMOKY_PASSWORD: ${{ github.event_name == 'workflow_dispatch' && secrets.SMOKY_PASSWORD || '' }}
+        run: |
+          if [ -n "$STORE_B64" ]; then
+            export SMOKY_STORE="$RUNNER_TEMP/smoky.jks"
+            printf %s "$STORE_B64" | base64 --decode > "$SMOKY_STORE"
+          fi
+          ./gradlew testDebugUnitTest assembleDebug
+          version=$(sed -n 's/.*versionName = "\(.*\)"/\1/p' app/build.gradle.kts)
+          cp app/build/outputs/apk/debug/app-debug.apk "SMOKY_STUDIO_v$version.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SMOKY_STUDIO
+          path: audio-studio/SMOKY_STUDIO_v*.apk
+          if-no-files-found: error
