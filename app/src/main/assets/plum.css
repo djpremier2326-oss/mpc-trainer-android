@@ -1671,10 +1671,6 @@ body[data-color-theme=plum] .album-selecting [data-media-preview]{outline-color:
 body[data-color-theme=plum] .album-selecting [data-media-preview]::after{border-color:#f7f4f3;background:#e8e4e566;box-shadow:0 1px 5px #e8e4e588;}
 body[data-color-theme=plum] .album-selecting [data-media-preview].album-selected{outline-color:var(--accent);}
 body[data-color-theme=plum] .album-selecting [data-media-preview].album-selected::after{background:var(--accent);color:var(--on-accent);}
-body[data-color-theme=plum] .betting-bank,body[data-color-theme=plum] .betting-slot,body[data-color-theme=plum] .betting-day-total,body[data-color-theme=plum] .betting-history-item{border-color:var(--border);background:var(--card,var(--surface));color:var(--text);box-shadow:0 3px 10px #e8e4e511;}
-body[data-color-theme=plum] #betting-next{border-top-color:var(--border);}
-body[data-color-theme=plum] .betting-history-result{border-bottom-color:var(--border);}
-body[data-color-theme=plum] #betting-error{border-color:currentColor;background:var(--card,var(--surface));color:var(--text);}
 body[data-color-theme=plum] .wishes-heading p{color:var(--muted);}
 body[data-color-theme=plum] .wish-card{background:var(--card,var(--surface));border-color:var(--border);}
 body[data-color-theme=plum] .wish-open{background:transparent;color:inherit;}

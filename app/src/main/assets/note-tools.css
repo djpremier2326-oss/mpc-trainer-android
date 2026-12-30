@@ -1,0 +1,76 @@
+/* Pair each surface with its foreground. The calculator moves between two hosts. */
+body {
+ --nt-panel:var(--card);--nt-ink:var(--text);--nt-key:var(--control);
+ --nt-key-ink:var(--control-text);--nt-action:var(--accent);--nt-on:var(--on-accent);
+ --nt-soft:var(--inset);--nt-error:#b52135;
+}
+body[data-variant=ice] {--nt-error:#ff94a2}
+body[data-variant=violet]:is([data-color-theme=""],:not([data-color-theme])) {
+ --nt-panel:#121214;--nt-key:#28242e;--nt-key-ink:#fff;--nt-ink:#fff;
+ --nt-soft:#392e47;--nt-error:#ff94a2
+}
+body[data-color-theme=aurora] {
+ --nt-panel:#effbfc;--nt-key:#fff;--nt-key-ink:#132f35;--nt-ink:#132f35;--nt-soft:#c6eff2
+}
+body[data-color-theme=silver] {
+ --nt-panel:#e5e5e5;--nt-key:#fff;--nt-key-ink:#232323;--nt-ink:#202020;
+ --nt-soft:#d4e3fd;--nt-action:#323232;--nt-on:#fff
+}
+body:is([data-color-theme=glass],[data-color-theme=plum],[data-color-theme=mint]) {
+ --nt-panel:var(--glass-sheet,#f6f4ff);--nt-ink:var(--ink);
+ --nt-key:var(--glass-paper,#fff);--nt-key-ink:var(--ink);
+ --nt-soft:var(--glass-tint,#e9e1ff);--nt-action:var(--purple);--nt-on:var(--glass-on,#fff)
+}
+body[data-color-theme=mint] {--nt-error:#ff94a2}
+
+/* Keep layout and full-screen calculator independent from the note editor. */
+body #view #note-calc-dock #note-calculator,
+body #view #note-calendar-dock #note-calendar-panel {
+ background:var(--nt-panel)!important;color:var(--nt-ink)!important;
+}
+body #view #note-calc-dock #note-calculator :is(.calc-head,.calc-head span,.calc-screen,.calc-keys,#calc-expression,#calc-result),
+body #view #note-calendar-dock #note-calendar-panel :is(.note-calendar-grid,.note-calendar-caption,.note-calendar-weekday,.note-calendar-head){
+ background:transparent!important;color:var(--nt-ink)!important;opacity:1!important;
+ -webkit-text-fill-color:currentColor!important;text-shadow:none!important
+}
+body #view #note-calc-dock #note-calculator #calc-expression{
+ font-size:26px!important;line-height:1.2!important
+}
+body #view #note-calc-dock #note-calculator.calc-complete #calc-expression{font-size:14px!important}
+body #view #note-calc-dock #note-calculator #calc-result.calc-error{color:var(--nt-error)!important}
+body #view #note-calc-dock #note-calculator button,
+body #view #note-calendar-dock #note-calendar-panel :is(.note-calendar-head button,.note-calendar-head label,.note-calendar-month-label,.note-calendar-day){
+ background:var(--nt-key)!important;color:var(--nt-key-ink)!important;
+ -webkit-text-fill-color:currentColor!important;opacity:1!important;text-shadow:none!important
+}
+body #view #note-calc-dock #note-calculator button.calc-operator,
+body #view #note-calendar-dock #note-calendar-panel .note-calendar-day.outside{
+ background:var(--nt-soft)!important;color:var(--nt-ink)!important
+}
+body #view #note-calendar-dock #note-calendar-panel .note-calendar-day[data-colored=true]{
+ background:var(--day-tint)!important;color:var(--day-ink,var(--nt-ink))!important
+}
+body #view #note-calc-dock #note-calculator button.calc-equals,
+body #view #note-calendar-dock #note-calendar-panel button.note-calendar-day.picked{
+ background:var(--nt-action)!important;color:var(--nt-on)!important
+}
+body #view #note-calendar-dock #note-calendar-panel .today:not(.picked){outline:2px solid currentColor!important;outline-offset:-3px}
+
+/* The full calculator uses the page background, not the editor panel. */
+body {--full-ink:var(--text);--full-error:#b52135}
+body:is([data-variant=ice],[data-color-theme=aurora],[data-color-theme=mint],[data-color-theme=plum]){
+ --full-ink:#fff;--full-error:#ffb6c1
+}
+body #calculator-dialog #global-calculator-content #note-calculator :is(.calc-head span,#calc-expression,#calc-result){
+ color:var(--full-ink)!important;-webkit-text-fill-color:currentColor!important;opacity:1!important
+}
+body #calculator-dialog #global-calculator-content #note-calculator #calc-result.calc-error{color:var(--full-error)!important}
+body #calculator-dialog #global-calculator-content #note-calculator button.calc-equals{
+ background:var(--nt-action)!important;color:var(--nt-on)!important;-webkit-text-fill-color:currentColor!important
+}
+body:is([data-color-theme=silver],[data-color-theme=indigo],[data-color-theme=aurora],[data-variant=violet]:not([data-color-theme])) #calculator-dialog #note-calculator button.calc-operator{
+ background:var(--nt-soft)!important;color:var(--nt-ink)!important
+}
+body:is([data-color-theme=plum],[data-color-theme=glass],[data-color-theme=mint]) #calculator-dialog #global-calculator-content #note-calculator button.calc-equals{
+ background:var(--grape)!important
+}

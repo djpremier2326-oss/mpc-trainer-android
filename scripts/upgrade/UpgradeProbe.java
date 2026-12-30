@@ -84,17 +84,20 @@ public class UpgradeProbe extends Instrumentation {
                 Thread.sleep(250);status=js(activity,"window.probeResult");
                 if(!"\"pending\"".equals(status))break;
             }
-            if("2.3.223".equals(version)&&"\"PASS\"".equals(status)){
-                js(activity,"renderThemePicker();document.querySelector('[data-theme-variant=plum]').click();true");
+            if("2.3.224".equals(version)&&"\"PASS\"".equals(status)){
+                js(activity,"renderThemePicker();document.querySelector('[data-theme-variant=silver]').click();true");
                 Thread.sleep(1500);
-                for(String theme:new String[]{"calendar","notes"}){
-                    js(activity,"navigate(iso(),'"+theme+"');true");
+                js(activity,"navigate(iso(),'notes');$('note-add')?.click();$('note-calc-toggle').click();for(const k of ['C','1','2','3','+','4','5'])document.querySelector('[data-calc-key='+CSS.escape(k)+']').click();true");
+                for(String theme:new String[]{"input","result","dates"}){
+                    if(theme.equals("result"))js(activity,"document.querySelector('.calc-equals').click();true");
+                    if(theme.equals("dates"))js(activity,"$('note-calendar-toggle').click();true");
                     Thread.sleep(1500);
                     android.graphics.Bitmap screen=getUiAutomation().takeScreenshot();
                     try(java.io.FileOutputStream out=new java.io.FileOutputStream(new java.io.File(activity.getExternalFilesDir(null),theme+".png"))){
                         screen.compress(android.graphics.Bitmap.CompressFormat.PNG,100,out);
                     }finally{screen.recycle();}
                 }
+                js(activity,"$('note-calendar-close').click();navigate(iso(),'day');true");
                 for(String palette:new String[]{"mint","plum"}){
                 js(activity,"renderThemePicker();document.querySelector('[data-theme-variant="+palette+"]').click();true");
                 for(String section:new String[]{"day","calendar","notes","day"}){
@@ -135,7 +138,7 @@ public class UpgradeProbe extends Instrumentation {
                     if(!matched)throw new Exception("Android status bar mismatch: "+name+" "+rgb);
                 }
             }
-            if("2.3.223".equals(version)){
+            if("2.3.224".equals(version)){
                 js(activity,"renderThemePicker();document.querySelector('[data-theme-variant=glass]').click();navigate(iso(),'day');true");
                 Thread.sleep(1500);
             }

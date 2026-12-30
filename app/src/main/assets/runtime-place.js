@@ -10,7 +10,7 @@ const oldWorkout=renderWorkout;renderWorkout=function(){oldWorkout();remember()}
 window.onPlannerPause=()=>{flushNote();remember()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)remember()});
 document.addEventListener('scroll',()=>{clearTimeout(scrollTimer);scrollTimer=setTimeout(remember,80)},true);
-if(cached&&['day','week','month','calendar','notes','photos','workout','savings','events','wishes','betting'].includes(cached.tab)){
+if(cached&&['day','week','month','calendar','notes','photos','workout','savings','events','wishes'].includes(cached.tab)){
  restoring=true;tab=cached.tab;if(validDate(cached.date))selected=cached.date;
  workoutActive=Object.hasOwn(WORKOUT_PLANS,cached.exercise)?cached.exercise:null;
  activeNoteId=(state.notes||[]).some(n=>n.id===cached.note)?cached.note:null;

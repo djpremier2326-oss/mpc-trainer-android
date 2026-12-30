@@ -438,7 +438,7 @@ public class PlannerActivity extends Activity {
         @JavascriptInterface public void rememberRuntimePlace(String text){
             if(text==null||text.length()>4096)return;
             try{JSONObject input=new JSONObject(text);String tab=input.optString("tab");
-                if(!java.util.Arrays.asList("day","week","month","calendar","notes","photos","workout","savings","events","wishes","betting").contains(tab))return;
+                if(!java.util.Arrays.asList("day","week","month","calendar","notes","photos","workout","savings","events","wishes").contains(tab))return;
                 JSONObject safe=new JSONObject().put("tab",tab);
                 for(String key:new String[]{"date","exercise","note","folder"}){String value=input.optString(key,"");if(value.length()>120)return;safe.put(key,value);}
                 safe.put("scroll",Math.max(0,Math.min(10000000,input.optDouble("scroll",0))));safe.put("paper",Math.max(0,Math.min(10000000,input.optDouble("paper",0))));

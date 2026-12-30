@@ -841,72 +841,6 @@ test('calendar day text uses all lines without ellipsis, with or without icons',
  }finally{await context.close()}
 });
 
-async function enterBetting(page){await page.locator('#ice-add').tap();assert.equal(await page.locator('[data-more-menu=betting]').count(),0);await page.locator('[data-more-menu=calculator]').tap();const screen=page.locator('#calculator-dialog .calc-screen');await screen.tap();await screen.tap();await screen.tap();assert.equal(await page.evaluate(()=>tab),'betting')}
-async function confirmBet(page,slot,status,odds){const form=page.locator('[data-betting-result='+slot+']');await form.locator('[name=status]').selectOption(status);if(odds!==undefined)await form.locator('[name=odds]').fill(odds);page.once('dialog',dialog=>dialog.accept());await form.locator('[type=submit]').tap()}
-test('betting updates the bank immediately, fixes both stakes, and shows tomorrow only after the second result',async()=>{
- const {page,context,errors}=await open();
- try{
-  await enterBetting(page);await page.locator('#betting-setup [name=bank]').fill('10000');await page.locator('#betting-setup [type=submit]').tap();assert.equal(await page.locator('#betting-next').count(),0);assert.equal(await page.locator('[data-betting-result=day] [type=submit]').isDisabled(),true);
-  await confirmBet(page,'night','win','2,00');assert.equal(await page.evaluate(()=>BettingCore.read(state.betting).bank),1100000);assert.match(await page.locator('#betting-balance').innerText(),/11\s?000/);assert.equal(await page.locator('#betting-next').count(),0);assert.equal(await page.evaluate(()=>BettingCore.read(state.betting).current.stake),100000);assert.equal(await page.locator('[data-betting-result=night]').count(),0);
-  await confirmBet(page,'day','skip');assert.equal(await page.evaluate(()=>BettingCore.read(state.betting).nextStake),110000);assert.equal(await page.locator('#betting-next').isVisible(),true);assert.equal(await page.locator('[data-betting-result]').count(),0);
-  const saved=await page.evaluate(()=>JSON.stringify(state.betting));await page.locator('[data-betting-history]').tap();assert.equal(await page.locator('.betting-history-result').count(),2);await page.locator('[data-betting-history]').tap();assert.equal(await page.evaluate(()=>JSON.stringify(state.betting)),saved);
-  await page.reload();await page.waitForFunction(()=>document.documentElement.dataset.appReady==='true');await enterBetting(page);assert.equal(await page.evaluate(()=>JSON.stringify(state.betting)),saved);assert.equal(await page.evaluate(()=>BettingCore.read(state.betting).bank),1100000);
-  const next=await page.evaluate(()=>addDays(BettingCore.read(state.betting).current.date,1));await page.clock.install({time:new Date(next+'T12:00:00Z')});await page.evaluate(()=>renderBetting());await page.locator('[data-betting-open]').tap();const current=await page.evaluate(()=>BettingCore.read(state.betting).current);assert.equal(current.date,next);assert.equal(current.stake,110000);assert.equal(current.night,null);assert.equal(await page.locator('#betting-next').count(),0);assert.deepEqual(errors,[]);
- }finally{await context.close()}
-});
-test('betting operations and actual odds recalculate the bank without editing fixed stakes',async()=>{
- const {page,context,errors}=await open();
- try{
-  await enterBetting(page);await page.locator('#betting-setup [name=bank]').fill('10000');await page.locator('#betting-setup [type=submit]').tap();
-  const form=page.locator('[data-betting-result=night]');await form.locator('[name=odds]').fill('1,8');page.once('dialog',dialog=>dialog.dismiss());await form.locator('[type=submit]').tap();assert.equal(await page.evaluate(()=>BettingCore.read(state.betting).bank),1000000);assert.equal(await form.count(),1);
-  await confirmBet(page,'night','win','1,8');assert.equal(await page.evaluate(()=>BettingCore.read(state.betting).bank),1080000);
-  await page.locator('[data-betting-operation=deposit]').tap();await page.locator('#betting-bank-form [name=amount]').fill('500');await page.locator('#betting-bank-form [type=submit]').tap();assert.equal(await page.evaluate(()=>BettingCore.read(state.betting).bank),1130000);assert.equal(await page.evaluate(()=>BettingCore.read(state.betting).current.stake),100000);assert.equal(await page.locator('#betting-next').count(),0);
-  await confirmBet(page,'day','win','2');assert.equal(await page.evaluate(()=>BettingCore.read(state.betting).bank),1230000);assert.equal(await page.evaluate(()=>BettingCore.read(state.betting).nextStake),123000);
-  await page.locator('[data-betting-operation=withdraw]').tap();await page.locator('#betting-bank-form [name=amount]').fill('20000');await page.locator('#betting-bank-form [type=submit]').tap();assert.equal(await page.locator('#betting-operation-error').isVisible(),true);assert.equal(await page.evaluate(()=>BettingCore.read(state.betting).bank),1230000);await page.locator('#betting-bank-form [name=amount]').fill('300');await page.locator('#betting-bank-form [type=submit]').tap();assert.equal(await page.evaluate(()=>BettingCore.read(state.betting).bank),1200000);
-  await page.locator('[data-betting-operation=correction]').tap();await page.locator('#betting-bank-form [name=amount]').fill('12050,50');await page.locator('#betting-bank-form [type=submit]').tap();assert.equal(await page.evaluate(()=>BettingCore.read(state.betting).bank),1205050);assert.equal(await page.evaluate(()=>BettingCore.read(state.betting).nextStake),120500);assert.equal(await page.evaluate(()=>BettingCore.read(state.betting).current.stake),100000);
-  await page.screenshot({path:'work/ui-evidence/betting-calculator-159.png'});assert.deepEqual(errors,[]);
- }finally{await context.close()}
-});
-
-test('betting forms are readable in all themes and invalid odds do not change the ledger',async()=>{
- const {page,context,errors}=await open();
- try{
-  for(const variant of Object.keys(palettes)){
-   await page.evaluate(variant=>{state.prefs.variant=variant;applyTheme();navigate(selected,'betting')},variant);
-   if(!await page.evaluate(()=>!!state.betting)){await page.locator('#betting-setup [name=bank]').fill('10000');await page.locator('#betting-setup [type=submit]').tap()}
-   await assertReadableControl(page.locator('[data-betting-operation=correction]'));await assertReadableControl(page.locator('[data-betting-result=night] [type=submit]'));
-   await page.screenshot({path:'work/ui-evidence/betting-'+variant+'-159.png'});
-  }
-  const before=await page.evaluate(()=>JSON.stringify(state.betting));const form=page.locator('[data-betting-result=night]');await form.locator('[name=odds]').fill('0,5');await form.locator('[type=submit]').tap();assert.equal(await form.locator('[data-betting-form-error]').isVisible(),true);assert.equal(await page.evaluate(()=>JSON.stringify(state.betting)),before);
-  await confirmBet(page,'night','return');assert.equal(await page.evaluate(()=>BettingCore.read(state.betting).bank),1000000);await confirmBet(page,'day','loss');assert.equal(await page.evaluate(()=>BettingCore.read(state.betting).bank),900000);assert.equal(await page.evaluate(()=>BettingCore.read(state.betting).nextStake),90000);assert.deepEqual(errors,[]);
- }finally{await context.close()}
-});
-
-test('betting compact completed day fits and full reset requires confirmation and persists',async()=>{
- const {page,context,errors}=await open();try{
-  await page.setViewportSize({width:360,height:770});
-  await page.evaluate(()=>{state.prefs.variant='violet';applyTheme();state.betting=BettingCore.create(1000000,iso());state.betting=BettingCore.settle(state.betting,'night','win',2000000);state.betting=BettingCore.settle(state.betting,'day','win',1500000);persist();navigate(selected,'betting');$('view').scrollTop=0});
-  assert.equal(await page.locator('.betting-heading h1').count(),0);
-  assert.equal(await page.evaluate(()=>document.querySelector('.betting-day-total').getBoundingClientRect().bottom<=document.querySelector('.tabs').getBoundingClientRect().top),true);
-  await page.screenshot({path:'work/ui-evidence/betting-compact-violet-160.png'});
-  await page.locator('[data-betting-history]').tap();page.once('dialog',d=>d.dismiss());await page.locator('[data-betting-reset]').tap();assert.equal(await page.evaluate(()=>BettingCore.read(state.betting).bank),1150000);
-  page.once('dialog',d=>d.accept());await page.locator('[data-betting-reset]').tap();assert.equal(await page.locator('#betting-setup').count(),1);assert.equal(await page.evaluate(()=>state.betting??null),null);
-  await page.reload();await page.waitForFunction(()=>document.documentElement.dataset.appReady==='true');await enterBetting(page);assert.equal(await page.locator('#betting-setup').count(),1);assert.deepEqual(errors,[]);
- }finally{await context.close()}
-});
-
-test('betting hidden calculator entry ignores keys and preserves data on return',async()=>{
- const {page,context,errors}=await open();try{
-  await page.evaluate(()=>{state.prefs.moreMenuOrder=['betting','calculator'];persist()});
-  await page.locator('#ice-add').tap();assert.equal(await page.locator('[data-more-menu=betting]').count(),0);await page.locator('[data-more-menu=calculator]').tap();
-  const key=page.locator('#calculator-dialog [data-calc-key="7"]');await key.tap();await key.tap();await key.tap();assert.equal(await page.locator('#calculator-dialog').evaluate(d=>d.open),true);assert.notEqual(await page.evaluate(()=>tab),'betting');
-  const screen=page.locator('#calculator-dialog .calc-screen');await screen.tap();await screen.tap();assert.notEqual(await page.evaluate(()=>tab),'betting');await screen.tap();assert.equal(await page.evaluate(()=>tab),'betting');
-  await page.locator('#betting-setup [name=bank]').fill('10000');await page.locator('#betting-setup [type=submit]').tap();const before=await page.evaluate(()=>JSON.stringify(state.betting));
-  await page.locator('[data-work-calculator]').tap();assert.equal(await page.locator('#calculator-dialog').evaluate(d=>d.open),true);await screen.tap();await screen.tap();await screen.tap();assert.equal(await page.evaluate(()=>JSON.stringify(state.betting)),before);assert.deepEqual(errors,[]);
- }finally{await context.close()}
-});
-
-
 test('legacy work reset keeps violet theme and notes after relaunch',async()=>{
  const {page,context,errors}=await open();try{
   await page.evaluate(()=>{state.prefs.variant='violet';state.prefs.workTrialReset160=true;state.betting=null;state.days[iso()]=blank();state.days[iso()][0].text='Сохранённое дело';applyTheme();persist()});
@@ -1466,7 +1400,7 @@ test('Planner 213 Glass secondary pages, panels and return to Ice',async()=>{
  try{
   await page.setViewportSize({width:320,height:710});
   await page.evaluate(()=>{renderThemePicker();document.querySelector('[data-theme-variant=glass]').click()});
-  for(const [name,trigger,dialog] of [['week'],['wishes','[data-wish-add]','#wish-editor'],['savings','#savings-configure','#savings-settings'],['events','#event-add','#reminder-dialog'],['day','#copy-open','#copy-dialog'],['calendar','#calendar-switch','#calendar-list'],['workout'],['photos'],['betting']]){
+  for(const [name,trigger,dialog] of [['week'],['wishes','[data-wish-add]','#wish-editor'],['savings','#savings-configure','#savings-settings'],['events','#event-add','#reminder-dialog'],['day','#copy-open','#copy-dialog'],['calendar','#calendar-switch','#calendar-list'],['workout'],['photos']]){
    await page.evaluate(name=>navigate(iso(),name),name);
    assert.ok(await page.isVisible('#view'),name);
    if(trigger){
@@ -1654,5 +1588,50 @@ test('Planner 222 calendar and notes start with controls across palettes',async(
     assert.ok(compact,id+' '+section);
    }
   }
+ }finally{await context.close()}
+});
+
+test('Planner 224 note calculator and dates stay legible in all palettes',async()=>{
+ const {page,context,errors}=await open();
+ try{
+  for(const id of ['silver','ice','graphite','rhythm','violet','indigo','aurora','glass','mint','plum']){
+   const checks=await page.evaluate(id=>{
+    renderThemePicker();document.querySelector('[data-theme-variant='+id+']').click();
+    navigate(iso(),'notes');$('note-add')?.click();$('note-calc-toggle').click();
+    const key=k=>document.querySelector('[data-calc-key="'+k+'"]').click();
+    const luminance=color=>color.match(/[\d.]+/g).slice(0,3).reduce((sum,c,i)=>{
+     const v=c/255;return sum+[.2126,.7152,.0722][i]*(v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
+    },.05);
+    const check=el=>{
+     const text=luminance(getComputedStyle(el).webkitTextFillColor);
+     let parent=el;
+     while(parent&&getComputedStyle(parent).backgroundColor==='rgba(0, 0, 0, 0)')parent=parent.parentElement;
+     const bg=luminance(getComputedStyle(parent).backgroundColor);
+     return el.offsetHeight>0&&Math.max(text/bg,bg/text)>=4.5;
+    };
+    ['C','8','+','4'].forEach(key);
+    const input=check($('calc-expression')),keys=[...document.querySelectorAll('.calc-key')].every(check);
+    key('=');
+    const result=check($('calc-result'))&&$('calc-result').textContent==='12';
+    $('note-calendar-toggle').click();
+    const dates=[...document.querySelectorAll('.note-calendar-day,.note-calendar-caption,.note-calendar-month-label,.note-calendar-weekday')].filter(e=>!check(e)).map(e=>e.className);
+    $('note-calendar-close').click();navigate(iso(),'day');
+    return {input,result,keys,dates:[...new Set(dates)]};
+   },id);
+   assert.deepEqual(checks,{input:true,result:true,keys:true,dates:[]},id);
+  }
+  assert.deepEqual(errors,[]);
+ }finally{await context.close()}
+});
+
+test('Planner 224 triple tap leaves the ordinary calculator open',async()=>{
+ const {page,context}=await open();
+ try{
+  await page.evaluate(()=>{state.prefs.moreMenuOrder=['betting','calculator'];openIceMenu()});
+  assert.equal(await page.locator('[data-more-menu=betting]').count(),0);
+  await page.locator('[data-more-menu=calculator]').tap();
+  for(let n=0;n<3;n++)await page.locator('#calculator-dialog .calc-screen').tap();
+  assert.ok(await page.isVisible('#calculator-dialog'));
+  assert.equal(await page.evaluate(()=>typeof window.renderBetting),'undefined');
  }finally{await context.close()}
 });
