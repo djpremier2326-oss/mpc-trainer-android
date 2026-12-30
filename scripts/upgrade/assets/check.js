@@ -6,7 +6,7 @@ const canvas=document.createElement('canvas');canvas.width=96;canvas.height=64;
 canvas.getContext('2d').fillRect(0,0,50,50);
 const jpeg=canvas.toDataURL('image/jpeg');
 navigate(selected,'day');
-if(window.probeVersion===223){
+if(window.probeVersion===224){
  state.mediaFolders.push({id:'album',name:'Альбом'});
  const video=new Blob([Uint8Array.from(atob(window.testClip),x=>x.charCodeAt(0))],{type:'video/webm'});
  for(const [id,blob] of [['image',await (await fetch(jpeg)).blob()],['video',video]]){
@@ -59,7 +59,7 @@ if(window.probeVersion>=209){
  if(state.calendarId!=='main'||state.otherCalendars.length||slots('2026-10-11')[13].text!=='Проверка')throw Error('Calendar delete');
  navigate(selected,'day');
 }
-if(window.probeVersion>=224){
+if(window.probeVersion>=225){
  const date='2026-10-11';
  if((await mediaQuery('album')).length!==2||await (await wishPhoto('get','check-video')).text()!=='original video bytes'||state.notes[0].title!=='Свежее название')throw Error('Media or note missing after theme change');
 
@@ -76,7 +76,7 @@ if(window.probeVersion>=224){
  try{window.confirm=()=>true;restore.click()}finally{window.confirm=confirmOld}
  if(slots(date)[13].text!=='Проверка'||state.notes[0].title!=='Свежее название')throw Error('Selective recovery failed');
 }
-if(window.probeVersion===224){
+if(window.probeVersion===225){
  navigate(iso(),'calendar');
  document.querySelector('.tabs [data-ice-action=today]').click();
  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));

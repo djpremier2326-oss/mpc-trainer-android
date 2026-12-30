@@ -1,7 +1,7 @@
-name: Verify offline planner 2.3.224
+name: Verify offline planner 2.3.225
 on:
   push:
-    branches: [planner-224]
+    branches: [planner-225]
   workflow_dispatch:
 permissions:
   contents: read
@@ -28,7 +28,7 @@ jobs:
         run: |
           npm ci
           python3 scripts/prepare-assets.py
-          node --test --test-name-pattern="Planner 224|Planner 222|Planner 221|Planner 220|Planner 219|Planner 218|Planner 217|Planner 216|Planner 215|Planner 214|Planner 213|Planner 212|Planner 211|Planner 210|Planner 209|Planner 208|Planner 207|Planner 206|Planner 205|Planner 204|Planner 203|Planner 202|latest media folder|three taps reveal" scripts/ui.test.cjs
+          node --test --test-name-pattern="Planner 225|Planner 224|Planner 222|Planner 221|Planner 220|Planner 219|Planner 218|Planner 217|Planner 216|Planner 215|Planner 214|Planner 213|Planner 212|Planner 211|Planner 210|Planner 209|Planner 208|Planner 207|Planner 206|Planner 205|Planner 204|Planner 203|Planner 202|latest media folder|three taps reveal" scripts/ui.test.cjs
           node --test --test-concurrency=2 scripts/data-protection.test.cjs
       - name: Test Android and assemble the existing signed app
         run: |
@@ -38,20 +38,20 @@ jobs:
             if [ "$attempt" = 3 ]; then exit 1; fi
             sleep 10
           done
-          cp app/build/outputs/apk/release/app-release.apk raspisanie-2.3.224.apk
+          cp app/build/outputs/apk/release/app-release.apk raspisanie-2.3.225.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: offline-planner-2.3.224
-          path: raspisanie-2.3.224.apk
+          name: offline-planner-2.3.225
+          path: raspisanie-2.3.225.apk
       - uses: actions/checkout@v4
         with:
           ref: apk-downloads
           path: baseline
           sparse-checkout: |
             downloads/raspisanie-2.3.196.apk
-            downloads/raspisanie-2.3.223.apk
+            downloads/raspisanie-2.3.224.apk
           sparse-checkout-cone-mode: false
-      - run: mkdir previous && cp baseline/downloads/raspisanie-2.3.223.apk previous/
+      - run: mkdir previous && cp baseline/downloads/raspisanie-2.3.224.apk previous/
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
@@ -68,9 +68,9 @@ jobs:
         with:
           name: android-screens
           path: |
-            input.png
-            result.png
-            dates.png
+            day.png
+            notes.png
+            calendar.png
             glass0.png
             glass650.png
       - name: Run vault unit tests

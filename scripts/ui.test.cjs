@@ -1635,3 +1635,25 @@ test('Planner 224 triple tap leaves the ordinary calculator open',async()=>{
   assert.equal(await page.evaluate(()=>typeof window.renderBetting),'undefined');
  }finally{await context.close()}
 });
+
+test('Planner 225 Plum panels have no inset stroke and row actions still open',async()=>{
+ const {page,context}=await open();
+ try{
+  await page.evaluate(()=>{
+   renderThemePicker();document.querySelector('[data-theme-variant=plum]').click();
+   navigate(addDays(iso(),4),'day');
+  });
+  const panels=await page.evaluate(()=>['.tabs','#agenda','.agenda-tools','#day-find'].map(sel=>{
+   const style=getComputedStyle(document.querySelector(sel));
+   return !style.boxShadow.includes('inset')&&(style.borderTopWidth==='0px'||style.borderTopColor==='rgba(0, 0, 0, 0)')&&style.backgroundImage.includes('gradient');
+  }));
+  assert.deepEqual(panels,[true,true,true,true]);
+  await page.evaluate(()=>navigate(iso(),'day'));
+  const card=page.locator('[data-violet-open="6"]');
+  await card.scrollIntoViewIfNeeded();
+  const box=await card.boundingBox(),x=box.x+box.width-22,y=box.y+box.height/2;
+  await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x-190,y,{steps:10});await page.mouse.up();
+  assert.ok(await page.isVisible('.violet-event-wrap.revealed .violet-event-actions'));
+  assert.equal(await page.locator('.revealed .violet-event-actions').evaluate(el=>getComputedStyle(el).opacity),'1');
+ }finally{await context.close()}
+});
