@@ -64,22 +64,21 @@ public class PlannerActivity extends Activity {
     @Override public void onCreate(Bundle saved) {
         launchStarted=android.os.SystemClock.elapsedRealtime();
         android.content.SharedPreferences appearance=getSharedPreferences("appearance",MODE_PRIVATE);
-        setTheme(R.style.PlannerLaunchTheme);
+        boolean launchGlass=appearance.getInt("background",STARTUP_BACKGROUND)==0xffeee9fc;
+        setTheme(launchGlass?R.style.PlannerGlassLaunchTheme:R.style.PlannerLaunchTheme);
         super.onCreate(saved);
         vault=new DataVault(getApplicationContext());
         favorites=new FavoriteFiles(getApplicationContext(),vault);
         albums=new AlbumRecovery(getApplicationContext(),vault);
         photoExport=new PhotoExportSession(getCacheDir());
-        // Keep the OS launch surface neutral until the first complete planner frame.
-        // Never persist a light/different appearance as the next system splash.
         if(Build.VERSION.SDK_INT>=31){
-            getSplashScreen().setSplashScreenTheme(R.style.PlannerLaunchTheme);
             getSplashScreen().setOnExitAnimationListener(splash->{
                 if(pageReady)applyWindowTheme();
+                if(glassChrome()){splash.remove();applyWindowTheme();return;}
                 if(!android.animation.ValueAnimator.areAnimatorsEnabled()||!activityResumed){splash.remove();return;}
                 splash.animate().alpha(0f).setDuration(180)
                     .setInterpolator(new android.view.animation.DecelerateInterpolator())
-                    .withEndAction(()->{splash.remove();if(glassChrome())applyStatusBarColor();}).start();
+                    .withEndAction(splash::remove).start();
             });
         }
         pendingWorkout=getIntent().getBooleanExtra("openWorkout",false);
@@ -88,7 +87,7 @@ public class PlannerActivity extends Activity {
         int background=appearance.getInt("background",STARTUP_BACKGROUND);
         applyNativeTheme(background,appearance.getBoolean("dark",!BuildConfig.FRIEND_SHIFT));
         root=new android.widget.FrameLayout(this);
-        root.setBackgroundColor(STARTUP_BACKGROUND);
+        root.setBackgroundColor(launchGlass?background:STARTUP_BACKGROUND);
         setContentView(root);
         // Let Android reveal the real first page rather than an empty WebView frame.
         // This listener removes itself permanently: resumes never wait or animate again.
@@ -96,7 +95,7 @@ public class PlannerActivity extends Activity {
             @Override public boolean onPreDraw(){
                 if(!pageReady&&recoveryButton==null&&android.os.SystemClock.elapsedRealtime()-launchStarted<10000)return false;
                 root.getViewTreeObserver().removeOnPreDrawListener(this);
-                if(Build.VERSION.SDK_INT<31&&pageReady&&android.animation.ValueAnimator.areAnimatorsEnabled()){
+                if(Build.VERSION.SDK_INT<31&&pageReady&&!glassChrome()&&android.animation.ValueAnimator.areAnimatorsEnabled()){
                     root.setAlpha(0f);
                     root.animate().alpha(1f).setDuration(180)
                         .setInterpolator(new android.view.animation.DecelerateInterpolator())
@@ -245,6 +244,7 @@ public class PlannerActivity extends Activity {
         statusBarUpdate++;
         statusBarOverride=null;
         nativeThemeInitialized=true;nativeThemeColor=color;nativeDark=dark;
+        if(Build.VERSION.SDK_INT>=31)getSplashScreen().setSplashScreenTheme(glassChrome()?R.style.PlannerGlassLaunchTheme:R.style.PlannerLaunchTheme);
         // Glass needs its light system bar before the WebView can reveal its first frame.
         if(!pageReady && glassChrome()){getWindow().setBackgroundDrawable(windowSurface());applyStatusBarColor();}
         if(pageReady&&root!=null)root.setBackgroundColor(color);

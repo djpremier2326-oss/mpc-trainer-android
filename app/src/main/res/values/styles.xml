@@ -16,4 +16,10 @@
     <style name="PlannerIceLaunchTheme" parent="@style/PlannerLaunchTheme"/>
     <style name="PlannerGraphiteLaunchTheme" parent="@style/PlannerLaunchTheme"/>
     <style name="PlannerBlueberryLaunchTheme" parent="@style/PlannerLaunchTheme"/>
+    <style name="PlannerGlassLaunchTheme" parent="@style/PlannerLaunchTheme">
+        <item name="android:windowBackground">#eee9fc</item>
+        <item name="android:statusBarColor">#eee9fc</item>
+        <item name="android:navigationBarColor">#eee9fc</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
 </resources>

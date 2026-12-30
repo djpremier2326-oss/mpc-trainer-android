@@ -54,6 +54,12 @@ public class UpgradeProbe extends Instrumentation {
                 for(int delay:new int[]{0,650}){
                     Thread.sleep(delay);
                     android.graphics.Bitmap frame=getUiAutomation().takeScreenshot();
+                    // WebView visibility can precede SurfaceFlinger presenting the first planner frame.
+                    for(int n=0;delay==0&&n<30;n++){
+                        int row=pos[1]+6;
+                        if(android.graphics.Color.green(frame.getPixel(frame.getWidth()/4,row))-android.graphics.Color.green(frame.getPixel(frame.getWidth()*3/4,row))>8)break;
+                        frame.recycle();Thread.sleep(16);frame=getUiAutomation().takeScreenshot();
+                    }
                     int y=pos[1]-2;
                     int left=frame.getPixel(frame.getWidth()/4,y),right=frame.getPixel(frame.getWidth()*3/4,y);
                     try(java.io.FileOutputStream out=new java.io.FileOutputStream(new java.io.File(activity.getExternalFilesDir(null),"glass"+delay+".png"))){

@@ -5,4 +5,12 @@
         <item name="android:windowSplashScreenAnimationDuration">0</item>
         <item name="android:windowSplashScreenBackground">@color/planner_startup_background</item>
     </style>
+    <style name="PlannerGlassLaunchTheme" parent="@style/PlannerLaunchTheme">
+        <item name="android:windowBackground">#eee9fc</item>
+        <item name="android:statusBarColor">#eee9fc</item>
+        <item name="android:navigationBarColor">#eee9fc</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowSplashScreenBackground">#eee9fc</item>
+    </style>
 </resources>
