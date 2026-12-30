@@ -38,6 +38,32 @@ public class UpgradeProbe extends Instrumentation {
         try{
             Intent i=getTargetContext().getPackageManager().getLaunchIntentForPackage("com.bytbeat.dayplan");
             Activity activity=startActivitySync(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            if("glass".equals(phase)){
+                AtomicReference<Boolean> visible=new AtomicReference<>(false);
+                for(int t=0;t<500&&!visible.get();t++){
+                    runOnMainSync(()->{WebView w=find(activity.getWindow().getDecorView());visible.set(w!=null&&w.isShown()&&w.getHeight()>0);});
+                    if(!visible.get())Thread.sleep(20);
+                }
+                int[] pos=new int[2];
+                runOnMainSync(()->{
+                    Window win=activity.getWindow();
+                    find(win.getDecorView()).getLocationOnScreen(pos);
+                    if((win.getDecorView().getSystemUiVisibility() & View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR)==0)pos[1]=-1;
+                });
+                if(pos[1]<=0)throw new Exception("Glass needs dark icons at launch");
+                for(int delay:new int[]{0,650}){
+                    Thread.sleep(delay);
+                    android.graphics.Bitmap frame=getUiAutomation().takeScreenshot();
+                    int y=pos[1]-2;
+                    int left=frame.getPixel(frame.getWidth()/4,y),right=frame.getPixel(frame.getWidth()*3/4,y);
+                    try(java.io.FileOutputStream out=new java.io.FileOutputStream(new java.io.File(activity.getExternalFilesDir(null),"glass"+delay+".png"))){
+                        frame.compress(android.graphics.Bitmap.CompressFormat.PNG,100,out);
+                    }finally{frame.recycle();}
+                    if(android.graphics.Color.green(right)<180||android.graphics.Color.green(left)-android.graphics.Color.green(right)<8)
+                        throw new Exception("Glass launch bar "+delay+" "+Integer.toHexString(left)+" "+Integer.toHexString(right));
+                }
+                result.putString("upgrade","\"PASS\"");finish(Activity.RESULT_OK,result);return;
+            }
             for(int t=0;t<100;t++){
                 if("true".equals(js(activity,"document.documentElement.dataset.appReady==='true'")))break;
                 Thread.sleep(250);
@@ -52,7 +78,7 @@ public class UpgradeProbe extends Instrumentation {
                 Thread.sleep(250);status=js(activity,"window.probeResult");
                 if(!"\"pending\"".equals(status))break;
             }
-            if("2.3.222".equals(version)&&"\"PASS\"".equals(status)){
+            if("2.3.223".equals(version)&&"\"PASS\"".equals(status)){
                 js(activity,"renderThemePicker();document.querySelector('[data-theme-variant=plum]').click();true");
                 Thread.sleep(1500);
                 for(String theme:new String[]{"calendar","notes"}){
@@ -102,6 +128,10 @@ public class UpgradeProbe extends Instrumentation {
                     }
                     if(!matched)throw new Exception("Android status bar mismatch: "+name+" "+rgb);
                 }
+            }
+            if("2.3.223".equals(version)){
+                js(activity,"renderThemePicker();document.querySelector('[data-theme-variant=glass]').click();navigate(iso(),'day');true");
+                Thread.sleep(1500);
             }
             result.putString("upgrade",status);
         }catch(Throwable e){result.putString("upgrade",e.toString());}

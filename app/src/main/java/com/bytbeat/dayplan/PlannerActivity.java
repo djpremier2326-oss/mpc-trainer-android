@@ -79,7 +79,7 @@ public class PlannerActivity extends Activity {
                 if(!android.animation.ValueAnimator.areAnimatorsEnabled()||!activityResumed){splash.remove();return;}
                 splash.animate().alpha(0f).setDuration(180)
                     .setInterpolator(new android.view.animation.DecelerateInterpolator())
-                    .withEndAction(splash::remove).start();
+                    .withEndAction(()->{splash.remove();if(glassChrome())applyStatusBarColor();}).start();
             });
         }
         pendingWorkout=getIntent().getBooleanExtra("openWorkout",false);
@@ -228,8 +228,10 @@ public class PlannerActivity extends Activity {
     // The WebView keeps its normal system insets, including on cutout devices.
     private boolean mintChrome(){return nativeDark && nativeThemeColor==0xff101418;}
     private boolean plumChrome(){return nativeDark && nativeThemeColor==0xff392631;}
-    private boolean gradientChrome(){return mintChrome()||plumChrome();}
+    private boolean glassChrome(){return !nativeDark && nativeThemeColor==0xffeee9fc;}
+    private boolean gradientChrome(){return glassChrome()||mintChrome()||plumChrome();}
     private android.graphics.drawable.Drawable windowSurface(){
+        if(glassChrome())return new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,new int[]{0xfff6f5fd,0xffeee9fd,0xffe6defe,0xffddd0ff,0xffd8c8ff});
         if(plumChrome())return new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,new int[]{0xff392631,0xff3a2632,0xff3f2b36,0xff47313d,0xff4e3743,0xff563d4a,0xff5d4350,0xff644956,0xff6b4e5c,0xff725463,0xff745564});
         if(!mintChrome())return new android.graphics.drawable.ColorDrawable(nativeThemeColor);
         return new android.graphics.drawable.GradientDrawable(
@@ -243,8 +245,8 @@ public class PlannerActivity extends Activity {
         statusBarUpdate++;
         statusBarOverride=null;
         nativeThemeInitialized=true;nativeThemeColor=color;nativeDark=dark;
-        // During startup, only update the offscreen planner surface. Changing the
-        // window/system bars now exposes a bright frame beneath the launch splash.
+        // Glass needs its light system bar before the WebView can reveal its first frame.
+        if(!pageReady && glassChrome()){getWindow().setBackgroundDrawable(windowSurface());applyStatusBarColor();}
         if(pageReady&&root!=null)root.setBackgroundColor(color);
         if(web!=null)web.setBackgroundColor(color);
         if(pageReady)applyWindowTheme();
@@ -258,17 +260,18 @@ public class PlannerActivity extends Activity {
         applyStatusBarColor();
     }
     private void applyStatusBarColor(){
-        if(!pageReady||isFinishing()||isDestroyed())return;
+        if((!pageReady&&!glassChrome())||isFinishing()||isDestroyed())return;
         if(Build.VERSION.SDK_INT>=29)getWindow().setStatusBarContrastEnforced(defaultStatusContrast && !gradientChrome());
         int header=statusBarOverride==null?nativeThemeColor:statusBarOverride;
         getWindow().setStatusBarColor(gradientChrome()?Color.TRANSPARENT:header);
         int flags=getWindow().getDecorView().getSystemUiVisibility();
-        boolean dark=gradientChrome() || (statusBarOverride==null?nativeDark:statusBarDark);
+        boolean dark=gradientChrome()?nativeDark: (statusBarOverride==null?nativeDark:statusBarDark);
         getWindow().getDecorView().setSystemUiVisibility(dark?flags&~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR:flags|View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
     }
     private void finishStartup(){
         if(web==null||startupRequested||isFinishing()||isDestroyed())return;
         startupRequested=true;pageReady=true;
+        if(glassChrome())applyWindowTheme();
         web.setVisibility(View.VISIBLE);
         if(recoveryButton!=null){root.removeView(recoveryButton);recoveryButton=null;}
         rendererRecovery.onReady(android.os.SystemClock.elapsedRealtime());
