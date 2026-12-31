@@ -1,4 +1,6 @@
 #include "Dsp.h"
+#include "VoiceFx.h"
+#include <cstdint>
 #include <algorithm>
 #include <cmath>
 #include <vector>
@@ -120,12 +122,15 @@ struct Line {
 
 struct ReverbNetwork {
     Line combs[4], diffusion[2];
+    bool spring = false;
+    float dispersive[14]{};
     float feedback = 0, damping = 0;
     void configure(int rate, int space, int channel) {
         constexpr float times[] = {23.9f, 30.1f, 34.3f, 39.7f};
-        constexpr float scales[] = {0.64f, 1.53f, 0.95f};
-        constexpr float reflections[] = {0.60f, 0.83f, 0.76f};
-        constexpr float brightness[] = {0.66f, 0.42f, 0.87f};
+        constexpr float scales[] = {0.64f, 1.53f, 0.95f, 0.86f};
+        constexpr float reflections[] = {0.60f, 0.83f, 0.76f, 0.80f};
+        constexpr float brightness[] = {0.66f, 0.42f, 0.87f, 0.74f};
+        spring = space == 3;
         feedback = reflections[space];
         damping = brightness[space];
         float f = scales[space] * rate * 0.001f;
@@ -134,6 +139,14 @@ struct ReverbNetwork {
         diffusion[1].size(int(1.67f * f));
     }
     float tick(float x) {
+        if (spring) {
+            // Series all-pass sections give different frequencies different flight times.
+            for (float &z : dispersive) {
+                const float y = z - .82f*x;
+                z = clean(x + .82f*y);
+                x = y;
+            }
+        }
         float wet = 0;
         for (auto &line : combs) wet += line.comb(x, feedback, damping);
         for (auto &line : diffusion) wet = line.scatter(wet);
@@ -143,7 +156,7 @@ struct ReverbNetwork {
 
 struct BandState {
     float low = 0, mid = 0, env[3]{};
-    float process(float x, float a, float b, float amount, float attack, float release) {
+    float process(float x, float a, float b, float amount, float attack, float release, float denoise) {
         low = clean(low + a * (x - low));
         mid = clean(mid + b * (x - mid));
         float parts[3] = {low, mid - low, x - mid};
@@ -152,7 +165,8 @@ struct BandState {
             float level = follow(std::abs(parts[i]), env[i], attack, release);
             float threshold = i == 0 ? 0.22f : (i == 1 ? 0.14f : 0.08f);
             float gain = level > threshold ? std::sqrt(threshold / level) : 1.f;
-            result += parts[i] * (1 + amount * (gain - 1));
+            float suppress = denoise > 0 ? std::min(1.f, level / denoise) : 1.f;
+            result += parts[i] * (1 + amount * (gain - 1)) * suppress;
         }
         return result;
     }
@@ -172,7 +186,19 @@ float saturate(float x, float amount, int kind) {
 struct Processor::State {
     explicit State(int sampleRate) : rate(sampleRate) {}
     const int rate;
-    Biquad filters[14];
+    Biquad filters[20];
+    float phaser[2][4]{};
+    float expansionLevel = 0, dust = 0, tape[2]{}, held[2]{};
+    int holdCounter = 0;
+    uint32_t seed = 0x4ab1693u;
+    float random() {
+        seed = 1664525u * seed + 1013904223u;
+        return (seed >> 8) * (1.f / 8388608.f) - 1;
+    }
+    PitchTracker detector;
+    PitchVoice tune[2], harmony[2];
+    Line pitch[2];
+    float correction = 1;
     BandState bands[2];
     ReverbNetwork reverb[2];
     Line delay[2], mod[2];
@@ -193,9 +219,19 @@ struct Processor::State {
         filters[4].configure(LowShelf, rate, 130, p[LowDb]);
         filters[5].configure(HighShelf, rate, 6200, p[HighDb]);
         for (int i = 0; i < 8; ++i) filters[6+i].configure(Peak, rate, 62.5f * (1 << i), p[G0+i], 1.4f);
+        constexpr float vowels[] = {620, 1430, 2690};
+        const float ratio = std::exp2(p[Formant]/12);
+        for (int i=0; i<3; ++i) {
+            const float boost = std::min(6.f, std::abs(p[Formant]) * 2);
+            filters[14+2*i].configure(Peak, rate, vowels[i], -boost, 3.4f);
+            filters[15+2*i].configure(Peak, rate, vowels[i]*ratio, boost, 3.4f);
+        }
         for (int ch = 0; ch < 2; ++ch) {
+            if (p[Tune] || p[Harmony] || p[Doubler]) pitch[ch].size(rate/16);
             if (p[Reverb] > 0) reverb[ch].configure(rate, int(p[Room]), ch);
             if (p[Delay] > 0) delay[ch].size(rate * 2 + 2);
+            else delay[ch] = {};
+            if (!p[Reverb]) reverb[ch] = {};
             if (p[Chorus] > 0 || p[Wow] > 0) mod[ch].size(rate / 16);
         }
     }
@@ -204,7 +240,8 @@ struct Processor::State {
 
     float process(float *data, size_t frames, Params p) {
         for (float &v : p) if (!std::isfinite(v)) v = 0;
-        for (int i : {Reverb, Delay, Drive, Mix, Chorus, Crush, Wow, Tremolo, DeEss, Punch, Bands})
+        for (int i : {Reverb, Delay, Drive, Mix, Chorus, Crush, Wow, Tremolo, DeEss, Punch, Bands,
+                      Hiss, Vinyl, Decimation, Doubler, Harmony, Tune})
             p[i] = std::clamp(p[i], 0.f, 1.f);
         float peak = 0;
         if (p[Bypass] || !p[Mix]) {
@@ -214,10 +251,18 @@ struct Processor::State {
             }
             return peak;
         }
-        p[Room] = std::clamp(p[Room], 0.f, 2.f);
+        p[Room] = std::clamp(p[Room], 0.f, 3.f);
+        p[Formant] = std::clamp(p[Formant], -12.f, 12.f);
         update(p);
+        const int key = int(std::clamp(p[Root],0.f,11.f));
+        const int scale = int(std::clamp(p[Scale],0.f,2.f));
+        const int reduction = 1 + int(p[Decimation]*15.99f);
+        const float interval = std::exp2(std::clamp(p[Interval],-12.f,12.f)/12);
+        const float expansion = db(std::clamp(p[Expansion], -90.f, 0.f));
+        const float noiseFloor = p[Denoise] < 0 ? db(std::clamp(p[Denoise], -90.f, -12.f)) : 0;
+        const float glide = smooth(10.f);
         const int shape = int(std::clamp(p[DriveType], 0.f, 3.f));
-        const int mode = int(std::clamp(p[Modulation], 0.f, 2.f));
+        const int mode = int(std::clamp(p[Modulation], 0.f, 4.f));
         const int echo = int(std::clamp(p[Echo], 0.f, 3.f));
         const float threshold = db(std::clamp(p[Threshold], -90.f, 0.f));
         const float knee = 1 / std::clamp(p[Ratio], 1.f, 40.f) - 1;
@@ -243,8 +288,25 @@ struct Processor::State {
                 x[0] = f.tick(x[0], 0);
                 x[1] = f.tick(x[1], 1);
             }
+            if (p[Tune] || p[Harmony] || p[Doubler]) {
+                if (p[Tune]) {
+                    const float ratio = detector.feed((x[0]+x[1])*.5f,rate,key,scale,p[Tune]);
+                    correction += (ratio - correction)*glide;
+                } else correction = 1;
+                for (int c=0; c<2; ++c) {
+                    pitch[c].push(x[c]);
+                    if (p[Tune]) x[c] = tune[c].sample(pitch[c],correction,rate);
+                    if (p[Harmony]) x[c] += p[Harmony]*harmony[c].sample(pitch[c],interval*correction,rate);
+                    if (p[Doubler]) {
+                        const float ms = 16 + (c == 0 ? 1 : -1)*3*std::sin(phases[0]);
+                        x[c] += p[Doubler]*pitch[c].tap(ms*0.001f*rate);
+                    }
+                }
+            }
             float level = std::max(std::abs(x[0]), std::abs(x[1]));
             float gain = 1;
+            if (p[Expansion] < 0)
+                gain *= std::min(1.f, follow(level, expansionLevel, rise, release) / expansion);
             if (p[Gate] < 0) gain *= follow(level > gate ? 1 : 0, gateGain, rise, fall);
             if (p[Threshold] < 0 && follow(level, envelope, attack, release) > threshold)
                 gain *= std::pow(envelope / threshold, knee);
@@ -263,7 +325,7 @@ struct Processor::State {
                 for (int c = 0; c < 2; ++c) x[c] -= (x[c] - deEssLow[c]) * p[DeEss] * deEssGain;
             }
             float lfo = 0;
-            if (modulated || p[Tremolo]) {
+            if (modulated || p[Tremolo] || p[Doubler]) {
                 lfo = std::sin(phases[0]);
                 phases[0] += speed;
                 phases[1] += flutter;
@@ -271,11 +333,26 @@ struct Processor::State {
                 if (phases[1] > 2*pi) phases[1] -= 2*pi;
                 gain *= 1 - p[Tremolo] * (0.5f + 0.5f * lfo);
             }
+            if (p[Vinyl]) {
+                dust = clean(dust * 0.84f);
+                if (random() > 1 - 65.f/rate) dust = random()*0.13f;
+            }
+            if (++holdCounter >= reduction) holdCounter = 0;
             for (int c = 0; c < 2; ++c) {
                 float y = x[c] * gain;
-                if (p[Bands]) y = bands[c].process(y, low, mid, p[Bands], attack, release);
+                if (p[Bands] || noiseFloor) y = bands[c].process(y, low, mid, p[Bands], attack, release, noiseFloor);
                 if (p[Drive]) y += p[Drive] * (saturate(y, p[Drive], shape) - y);
                 if (p[Crush]) y = std::round(y * quant) / quant;
+                if (reduction > 1) {
+                    if (holdCounter == 0) held[c] = y;
+                    y = held[c];
+                }
+                if (p[Hiss]) {
+                    const float value = random();
+                    tape[c] += 0.3f * (value-tape[c]);
+                    y += p[Hiss]*(value-tape[c])*0.016f;
+                }
+                if (p[Vinyl]) y += dust*p[Vinyl];
                 if (modulated) {
                     float d = mode == 1 ? 2.2f + 1.8f*lfo : 13 + (c == 0 ? 4 : -4)*lfo;
                     float wet = mod[c].tap(rate * 0.001f * d);
@@ -284,7 +361,20 @@ struct Processor::State {
                         float wobble = 4 + p[Wow] * (2.9f*lfo + 0.18f*std::sin(phases[1]));
                         y = mod[c].tap(rate * 0.001f * wobble);
                     }
-                    y += (wet - y) * p[Chorus] * (mode == 2 ? 1.f : 0.5f);
+                    if (mode == 3) {
+                        float a = -0.75f + 0.19f*lfo;
+                        wet = y;
+                        for (float &z : phaser[c]) {
+                            const float stage = z + a*wet;
+                            z = clean(wet - a*stage);
+                            wet = stage;
+                        }
+                    } else if (mode == 4) {
+                        const float direction = c == 0 ? 1.f : -1.f;
+                        wet = mod[c].tap((2.5f + direction*1.5f*lfo)*rate*0.001f);
+                        wet *= 0.7f + 0.3f*std::cos(phases[0])*direction;
+                    }
+                    y += (wet - y) * p[Chorus] * (mode == 2 || mode == 4 ? 1.f : 0.5f);
                 }
                 x[c] = y;
             }

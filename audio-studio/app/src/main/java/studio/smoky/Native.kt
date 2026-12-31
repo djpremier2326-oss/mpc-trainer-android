@@ -74,6 +74,18 @@ data class Fx(
     val feedback: Float = 0.32f,
     val polarity: Boolean = false,
     val graphic: List<Float> = emptyList(),
+    val expansion: Float = 0f,
+    val denoise: Float = 0f,
+    val hiss: Float = 0f,
+    val vinyl: Float = 0f,
+    val decimation: Float = 0f,
+    val doubler: Float = 0f,
+    val harmony: Float = 0f,
+    val interval: Float = 7f,
+    val tune: Float = 0f,
+    val root: Int = 0,
+    val scale: Int = 0,
+    val formant: Float = 0f,
 ) {
     // Wire order matches Parameter in Dsp.h. Generated once on the edit thread.
     @Transient
@@ -83,7 +95,9 @@ data class Fx(
         lowDb, highDb, notch, attack, release, deEss, punch, bands, driveType.toFloat(),
         modulation.toFloat(), speed, room.toFloat(), echo.toFloat(), feedback,
         if (polarity) 1f else 0f,
-        *FloatArray(8) { graphic.getOrNull(it) ?: 0f }
+        *FloatArray(8) { graphic.getOrNull(it) ?: 0f },
+        expansion, denoise, hiss, vinyl, decimation, doubler, harmony, interval, tune,
+        root.toFloat(), scale.toFloat(), formant
     )
 }
 

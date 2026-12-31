@@ -37,10 +37,13 @@ private val hot = Color(0xfffa716b)
 private fun number(v: Double) = if (v.isFinite()) "%.1f".format(Locale.US, v) else "−∞"
 
 private val chains = linkedMapOf(
+    "Doubled vocal" to Fx(hpHz=90f, deEss=.3f, doubler=.25f, drive=.12f, reverb=.12f),
+    "Dusty spring" to Fx(hpHz=45f, drive=.24f, room=3, hiss=.07f, reverb=.29f, wow=.22f),
+    "Rotating cabinet" to Fx(modulation=4, chorus=.75f, speed=4.2f, drive=.23f, room=1, reverb=.22f),
     "Clean vocal" to Fx(hpHz=82f, eqDb=2f, eqHz=3100f, deEss=.42f, threshold=-18f, ratio=3f, reverb=.12f),
     "Smoky Soul" to Fx(drive=.24f, driveType=1, eqDb=2f, eqHz=700f, lowDb=1f, reverb=.18f),
     "Dusty Jazz" to Fx(hpHz=45f, lpHz=11000f, crush=.32f, drive=.24f, wow=.22f, room=2, reverb=.18f),
-    "Vintage Vinyl" to Fx(hpHz=60f, lpHz=8900f, highDb=-2f, wow=.38f, drive=.26f, width=.74f),
+    "Vintage Vinyl" to Fx(hpHz=60f, lpHz=8900f, highDb=-2f, wow=.38f, vinyl=.16f, drive=.26f, width=.74f),
     "Golden Era" to Fx(eqDb=3f, eqHz=140f, drive=.31f, driveType=3, punch=.33f, crush=.34f),
     "Underground Hip-Hop" to Fx(lowDb=3f, highDb=-2f, crush=.49f, threshold=-12f, punch=.31f),
     "90s Boom Bap" to Fx(punch=.54f, bands=.38f, drive=.22f, crush=.42f, lpHz=13500f),
@@ -49,7 +52,7 @@ private val chains = linkedMapOf(
     "Late Night Rhodes" to Fx(chorus=.48f, speed=1.8f, tremolo=.19f, drive=.18f, reverb=.27f, room=2),
     "Arabic Soul" to Fx(hpHz=90f, highDb=1.1f, eqHz=2100f, eqDb=2f, delay=.25f, echo=1, reverb=.21f),
     "Deep Rap" to Fx(hpHz=26f, eqHz=72f, eqDb=2.5f, threshold=-16f, ratio=2.2f, width=.9f, drive=.15f),
-    "Old Sampler" to Fx(hpHz=56f, lpHz=8200f, crush=.66f, width=.45f, drive=.19f),
+    "Old Sampler" to Fx(hpHz=56f, lpHz=8200f, crush=.66f, decimation=.22f, width=.45f, drive=.19f),
     "Master · Soul" to Fx(bands=.27f, width=1.04f, drive=.06f, limiter=true, ceiling=-1f),
     "Master · Hip-Hop" to Fx(bands=.38f, lowDb=1.4f, punch=.26f, drive=.09f, driveType=3, limiter=true, ceiling=-1f),
 )
@@ -99,7 +102,7 @@ fun FxScreen(
         }
         Row(Modifier.fillMaxWidth().background(panel).horizontalScroll(rememberScrollState())) {
             listOf("EQ", t("Динамика","Dynamics"), t("Окрас","Color"), t("Пространство","Space"),
-                t("Мастер","Master")).forEachIndexed { index, name ->
+                t("Мастер","Master"), t("Голос","Voice")).forEachIndexed { index, name ->
                 Column(horizontalAlignment=Alignment.CenterHorizontally) {
                     TextButton(onClick={ tab=index }) {
                         Text(name,color=if (index==tab) accent else muted)
@@ -122,6 +125,7 @@ fun FxScreen(
                     2 -> Coloration(en, fx, onChange)
                     3 -> Space(en, fx, onChange)
                     4 -> Master(en, fx, onChange)
+                    5 -> Voice(en, fx, onChange)
                 }
                 Section(t("Вся цепь","Whole chain"))
                 Param("Dry / Wet",fx.mix,0f..1f,1f,en, "%") { onChange(fx.copy(mix=it)) }
@@ -286,6 +290,8 @@ private fun Equalizer(en:Boolean, f:Fx, set:(Fx)->Unit) {
 @Composable
 private fun Dynamics(en:Boolean, f:Fx, set:(Fx)->Unit) {
     Section(if(en) "Gate and compression · 0 dB = off" else "Гейт и компрессия · 0 дБ = выкл")
+    Param(if (en) "Denoise" else "Шумоподавление",f.denoise,-90f..0f,0f,en,"dB") { set(f.copy(denoise=it)) }
+    Param("Expander",f.expansion,-90f..0f,0f,en,"dB") { set(f.copy(expansion=it)) }
     Param("Gate",f.gate,-80f..0f,0f,en,"dB") { set(f.copy(gate=it)) }
     Param(if(en) "Threshold" else "Порог",f.threshold,-60f..0f,0f,en,"dB") { set(f.copy(threshold=it)) }
     Param("Ratio",f.ratio,1f..20f,4f,en,"×") { set(f.copy(ratio=it)) }
@@ -303,8 +309,11 @@ private fun Coloration(en:Boolean, f:Fx, set:(Fx)->Unit) {
     Select(listOf("Soft clip","Tube","Hard clip","Drive"),f.driveType) { set(f.copy(driveType=it)) }
     Param("Drive",f.drive,0f..1f,0f,en) { set(f.copy(drive=it)) }
     Param("Bitcrusher",f.crush,0f..1f,0f,en) { set(f.copy(crush=it)) }
+    Param(if(en) "Sample hold" else "Дискретность",f.decimation,0f..1f,0f,en) { set(f.copy(decimation=it)) }
+    Param(if(en) "Vinyl dust" else "Винил",f.vinyl,0f..1f,0f,en) { set(f.copy(vinyl=it)) }
+    Param(if(en) "Tape hiss" else "Шум ленты",f.hiss,0f..1f,0f,en) { set(f.copy(hiss=it)) }
     Section(if(en) "Modulation" else "Модуляция")
-    Select(listOf("Chorus","Flanger","Vibrato"),f.modulation) { set(f.copy(modulation=it)) }
+    Select(listOf("Chorus","Flanger","Vibrato","Phaser","Rotary"),f.modulation) { set(f.copy(modulation=it)) }
     Param(if(en) "Depth" else "Глубина",f.chorus,0f..1f,0f,en) { set(f.copy(chorus=it)) }
     Param("Wow / Flutter",f.wow,0f..1f,0f,en) { set(f.copy(wow=it)) }
     Param("Tremolo",f.tremolo,0f..1f,0f,en) { set(f.copy(tremolo=it)) }
@@ -319,8 +328,26 @@ private fun Space(en:Boolean, f:Fx, set:(Fx)->Unit) {
     Param(if(en) "Time" else "Время",f.delayMs,5f..1800f,300f,en,"ms") { set(f.copy(delayMs=it)) }
     Param(if(en) "Feedback" else "Повтор",f.feedback,0f..0.9f,.32f,en) { set(f.copy(feedback=it)) }
     Section(if(en) "Reverb" else "Реверберация")
-    Select(listOf("Room","Hall","Plate"),f.room) { set(f.copy(room=it)) }
+    Select(listOf("Room","Hall","Plate","Spring"),f.room) { set(f.copy(room=it)) }
     Param("Reverb",f.reverb,0f..1f,0f,en) { set(f.copy(reverb=it)) }
+}
+
+@Composable
+private fun Voice(en:Boolean, f:Fx, set:(Fx)->Unit) {
+    Section(if (en) "Pitch · monophonic, experimental" else "Высота · один голос, эксперимент")
+    Select(if (en) listOf("Chromatic","Major","Minor") else listOf("Хроматика","Мажор","Минор"),
+        f.scale) { set(f.copy(scale=it)) }
+    if (f.scale != 0) Select(listOf("C","C♯","D","D♯","E","F","F♯","G","G♯","A","A♯","B"),
+        f.root) { set(f.copy(root=it)) }
+    Param(if(en) "Correction" else "Коррекция",f.tune,0f..1f,0f,en) { set(f.copy(tune=it)) }
+    Param(if(en) "Vowel EQ" else "Формантный EQ",f.formant,-12f..12f,0f,en,"st") { set(f.copy(formant=it)) }
+    Section(if(en) "Voices" else "Голоса")
+    Param("Doubler",f.doubler,0f..1f,0f,en) { set(f.copy(doubler=it)) }
+    Param("Harmony",f.harmony,0f..1f,0f,en) { set(f.copy(harmony=it)) }
+    Param(if(en) "Interval" else "Интервал",f.interval,-12f..12f,7f,en,"st") { set(f.copy(interval=it)) }
+    Text(if(en) "Pitch correction adds about 25 ms of delay. Use on isolated vocals."
+        else "Коррекция добавляет около 25 мс задержки. Используйте на отдельном вокале.",
+        color=muted,fontSize=12.sp)
 }
 
 @Composable

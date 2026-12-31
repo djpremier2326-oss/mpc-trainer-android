@@ -1,5 +1,6 @@
 #include "AudioQueue.h"
 #include "Dsp.h"
+#include "VoiceFx.h"
 #include <cassert>
 #include <cmath>
 #include <cstdio>
@@ -139,12 +140,55 @@ static void boundary(int rate) {
     for (float v : b) assert(std::isfinite(v) && std::abs(v) <= peak);
 }
 
+static void voiceAndTexture() {
+    constexpr int rate = 48000;
+    PitchTracker detector;
+    float ratio = 0;
+    for (int i=0; i<rate; ++i) {
+        float value = 0.3f * std::sin(6.28318530718 * 451 * i / rate);
+        ratio = detector.feed(value,rate,0,1,1);
+    }
+    assert(std::abs(451*ratio - 440) < 1.f);
+    auto p = basic();
+    p[Harmony] = 1;
+    p[Interval] = 12;
+    std::vector<float> io(2 * rate);
+    for (int i=0; i<rate; ++i)
+        io[i*2] = 0.15f * std::sin(6.28318530718 * 440 * i / rate);
+    Processor octave(rate);
+    octave.process(io.data(),rate,p);
+    float target=0, wrong=0;
+    for (int i=rate/2; i<rate; ++i) {
+        target += io[2*i] * std::sin(6.28318530718 * 880 * i / rate);
+        wrong += io[2*i] * std::sin(6.28318530718 * 660 * i / rate);
+    }
+    assert(std::abs(target)>900 && std::abs(wrong)<1);
+    for (int mode : {3,4}) {
+        p[Modulation] = mode;
+        p[Chorus] = 0.5f;
+        p[Speed] = 5.f;
+        p[Hiss] = p[Vinyl] = p[Decimation] = p[Doubler] = p[Tune] = 0.3f;
+        p[Expansion] = -48;
+        p[Denoise] = -60;
+        p[Room] = 3;
+        p[Reverb] = 0.5f;
+        p[Formant] = -4;
+        auto b = io;
+        Processor one(rate), two(rate);
+        one.process(io.data(),rate,p);
+        for (int i=0; i<rate; i+=320) two.process(&b[i*2],320,p);
+        assert(io == b);
+        for (float v : io) assert(std::isfinite(v));
+    }
+}
+
 int main() {
     rings();
     impulseAndSilence();
     levels();
+    voiceAndTexture();
     for (int rate : {44100, 48000, 96000}) boundary(rate);
     std::puts("PASS: ring wrap, concurrent SPSC, duplex isolation, monitor, underrun, impulse,"
-              " silence, delay, reverb, bypass, compressor, limiter, width, EQ,"
+              " silence, delay, reverb, bypass, compressor, limiter, width, EQ, pitch and texture,"
               " offline/block identity at 44100/48000/96000 Hz");
 }

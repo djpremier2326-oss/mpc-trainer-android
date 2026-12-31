@@ -10,7 +10,9 @@ enum Parameter {
     Bypass, EqDb, EqHz, EqQ, Threshold, Ratio, Reverb, Delay, DelayMs, Drive, Limiter, Mix,
     HpHz, LpHz, Gate, Chorus, Crush, Width, Ceiling, Wow, Tremolo, LowDb, HighDb, Notch,
     Attack, Release, DeEss, Punch, Bands, DriveType, Modulation, Speed, Room, Echo, Feedback,
-    Polarity, G0, G1, G2, G3, G4, G5, G6, G7, ParameterCount
+    Polarity, G0, G1, G2, G3, G4, G5, G6, G7,
+    Expansion, Denoise, Hiss, Vinyl, Decimation, Doubler, Harmony, Interval, Tune, Root, Scale,
+    Formant, ParameterCount
 };
 using Params = std::array<float, ParameterCount>;
 
