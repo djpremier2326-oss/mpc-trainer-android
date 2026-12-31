@@ -96,6 +96,11 @@ class StudioScreenTest {
         ui.onNodeWithText("Вывод").performClick()
         ui.onNodeWithText("FLAC").performClick()
         capture("$name-export")
+        ui.runOnIdle { studio.page = Page.PROJECTS }
+        ui.onNodeWithText("В архив ZIP").performClick()
+        ui.onNodeWithText("Что войдёт в ZIP").assertExists()
+        ui.onNodeWithText("Отмена").performClick()
+        ui.onNodeWithText("Что войдёт в ZIP").assertDoesNotExist()
         ui.runOnIdle {
             studio.change(original)
             studio.save(true)

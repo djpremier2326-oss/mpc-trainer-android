@@ -84,7 +84,18 @@ class Projects(private val root: File) {
         return stem.isNotEmpty() && stem.all { it.isLetterOrDigit() || it == '-' || it == '_' }
     }
 
-    private fun assets(p: Project) = dir(p).listFiles().orEmpty().filter { it.isFile && validAsset(it.name) }
+    private fun assets(p: Project): List<File> {
+        val folder = dir(p)
+        val referenced = p.tracks.flatMap { it.clips + it.thaw?.clips.orEmpty() }
+            .mapTo(hashSetOf()) { it.source }
+        return folder.listFiles().orEmpty().filter { asset ->
+            // Pending legacy recordings may already use .f32. Do not copy
+            // them while an unresolved recovery journal exists.
+            asset.isFile && validAsset(asset.name) && (asset.extension != "f32" ||
+                asset.nameWithoutExtension in referenced ||
+                !File(folder, "${asset.nameWithoutExtension}.take").exists())
+        }
+    }
 
     fun duplicate(p: Project): Project {
         val copy = p.copy(id = uid(), name = "${p.name} · 2")

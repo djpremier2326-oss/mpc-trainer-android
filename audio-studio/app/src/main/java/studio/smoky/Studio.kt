@@ -231,6 +231,8 @@ class Studio(val app: Application) : AndroidViewModel(app) {
             stats = stats.copy(mic=0f, peaks=floatArrayOf(), count=0, live=null)
             if (error != null) say(t("Звук остановлен","Audio stopped") + " · " + error)
             if (record) {
+                // Don't let a pending onStop snapshot overwrite a recovered take.
+                auto?.cancel()
                 val snapshot = p
                 work(t("Сохранение дубля","Saving take"), { Take.recover(snapshot,folder,files::save) }) { recovered ->
                     val item = recovered.tracks.find { it.id == target?.id }

@@ -152,6 +152,7 @@ fun ProjectsScreen(s:Studio,backup:()->Unit,restore:()->Unit) {
     var rename by remember { mutableStateOf(false) }
     var delete by remember { mutableStateOf<Project?>(null) }
     var show by remember { mutableStateOf(false) }
+    var reviewBackup by remember(s.p.id) { mutableStateOf(false) }
     LaunchedEffect(s.p.id,s.p.name,s.busy) {
         if(s.busy.isEmpty()) {
             val result=withContext(s.disk) { s.files.list() to s.files.versions(s.p.id) }
@@ -167,7 +168,7 @@ fun ProjectsScreen(s:Studio,backup:()->Unit,restore:()->Unit) {
             Key(s.t("Версии","Versions"),show) { show=!show }
         }
         Strip {
-            Key(s.t("В архив ZIP","Backup ZIP"),tint=Mint) { backup() }
+            Key(s.t("В архив ZIP","Backup ZIP"),tint=Mint) { reviewBackup=true }
             Key(s.t("Из архива","Restore ZIP"),tint=Mint) { restore() }
         }
         if(show) {
@@ -189,6 +190,16 @@ fun ProjectsScreen(s:Studio,backup:()->Unit,restore:()->Unit) {
             }
         }
     }
+    if (reviewBackup) AlertDialog(
+        onDismissRequest={ reviewBackup=false },
+        title={ Text(s.t("Что войдёт в ZIP","What the ZIP includes")) },
+        text={ Text(s.t(
+            "В архив попадёт весь аудиопул проекта, включая неиспользуемые дубли. Записи из старых версий могут содержать звук с микрофона во время отсчёта.",
+            "The ZIP includes the entire project audio pool, including unused takes. Recordings from earlier versions may contain microphone audio captured during the count-in."
+        )) },
+        confirmButton={ TextButton(onClick={ reviewBackup=false; backup() }) { Text(s.t("Сохранить ZIP","Save ZIP")) } },
+        dismissButton={ TextButton(onClick={ reviewBackup=false }) { Text(s.t("Отмена","Cancel")) } }
+    )
     if(rename) Prompt(s,s.t("Проект","Session"),s.p.name,{rename=false}) { s.change(s.p.copy(name=it));s.save(true) }
     delete?.let { old -> Confirm(s,old.name,{delete=null}) {
         if (old.id==s.p.id) {

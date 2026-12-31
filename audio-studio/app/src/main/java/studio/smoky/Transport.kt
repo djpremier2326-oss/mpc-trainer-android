@@ -41,11 +41,13 @@ internal fun addClicks(out: FloatArray, frames: Int, at: Long, bpm: Int, beats: 
 }
 
 /** Only accepts data dequeued from the mono input ring. No access to the mix buffer. */
-internal class Take(private val dir: File, val track: String, val start: Long, val skip: Long) : Closeable {
+internal class Take(private val dir: File, val track: String, val start: Long, val skip: Long,
+                    private val punchEnd: Long? = null) : Closeable {
     private val source = uid()
     private val marker = File(dir, "$source.take")
-    private val file = sourceFile(dir, source)
-    private val stream = FileOutputStream(file)
+    // Staging files are never part of a portable project or a duplicate.
+    private val file = File(dir, "$source.capture")
+    private val stream: FileOutputStream
     private val bytes = ByteBuffer.allocate(BLOCK * 8).order(ByteOrder.LITTLE_ENDIAN)
     private var received = 0L
     private var skipFrames = skip.coerceAtLeast(0L)
@@ -55,7 +57,10 @@ internal class Take(private val dir: File, val track: String, val start: Long, v
     private var maximum = 0f
     private var drawn = 0
     val length get() = (received - skipFrames).coerceAtLeast(0)
-    init { journal() }
+    init {
+        journal()
+        stream = FileOutputStream(file)
+    }
 
     fun align(latency: Int) {
         val shift = skip + latency
@@ -68,7 +73,7 @@ internal class Take(private val dir: File, val track: String, val start: Long, v
     }
     private fun journal() {
         val next = File(dir, "$source.new")
-        next.writeText("$track\n${start+padding}\n$skipFrames")
+        next.writeText("$track\n${start+padding}\n$skipFrames" + (punchEnd?.let { "\n$it" } ?: ""))
         check(next.renameTo(marker))
     }
 
@@ -102,18 +107,57 @@ internal class Take(private val dir: File, val track: String, val start: Long, v
             var next = p
             dir.listFiles()?.filter { it.extension == "take" }?.forEach { marker ->
                 val source = marker.nameWithoutExtension
-                val lines = marker.readLines()
+                // Keep unreadable journals and their audio for manual recovery.
+                if (!marker.isFile || marker.length() !in 1..4096 ||
+                    runCatching { source.safeId() }.isFailure) return@forEach
+                val lines = try { marker.readLines() } catch (_: IOException) { return@forEach }
+                if (lines.size !in 3..4) return@forEach
                 val track = next.tracks.find { it.id == lines[0] } ?: return@forEach
-                val offset = lines[2].toLong().coerceAtLeast(0L)
-                val file = sourceFile(dir, source)
-                val size = file.length() / 8
-                if (file.length() % 8 != 0L) RandomAccessFile(file,"rw").use { it.setLength(size*8) }
-                if (size > offset && track.clips.none { it.source == source }) {
-                    val clip = Clip(source = source, start = lines[1].toLong(), offset = offset,
-                        length = size - offset, name = "REC " + (track.clips.size + 1))
-                    next = next.editTrack(track.id) { it.copy(clips = it.clips + clip) }
-                    save(next)
+                val maxFrame = Long.MAX_VALUE / 192000 - RATE * 60L
+                val start = lines[1].toLongOrNull()?.takeIf { it in 0..maxFrame } ?: return@forEach
+                val offset = lines[2].toLongOrNull()?.takeIf { it in 0..maxFrame } ?: return@forEach
+                val end = if (lines.size == 3) maxFrame else
+                    lines[3].toLongOrNull()?.takeIf { it in 0..maxFrame } ?: return@forEach
+                val final = sourceFile(dir, source)
+                val staging = File(dir, "$source.capture")
+                // A crash between saving the project and deleting its journal must
+                // never trim, remove or reinsert a previously committed source.
+                if (next.tracks.any { t ->
+                    t.clips.any { it.source == source } || t.thaw?.clips.orEmpty().any { it.source == source }
+                }) {
+                    marker.delete()
+                    return@forEach
                 }
+                // v0.1 and v0.2 used f32 directly. It also exists after a rename
+                // if the process died before the new manifest reached disk.
+                val file = if (staging.isFile) staging else final
+                if (!file.isFile || (file == staging && final.exists())) return@forEach
+                val size = min(file.length() / 8, offset + (end - start).coerceAtLeast(0))
+                if (size <= offset) {
+                    if (file == staging && staging.delete()) marker.delete()
+                    return@forEach
+                }
+                if (size > maxFrame) return@forEach
+                RandomAccessFile(file, "rw").use { audio ->
+                    if (audio.length() != size * 8) audio.setLength(size * 8)
+                    if (file == staging && offset > 0) {
+                        // Retain source coordinates for trimming, but remove mic
+                        // samples discarded by count-in and latency compensation.
+                        val silence = ByteArray(65536)
+                        var left = offset * 8
+                        while (left > 0) {
+                            val n = min(left, silence.size.toLong()).toInt()
+                            audio.write(silence, 0, n)
+                            left -= n
+                        }
+                    }
+                    audio.fd.sync()
+                }
+                if (file == staging) check(staging.renameTo(final))
+                val clip = Clip(source = source, start = start, offset = offset,
+                    length = size - offset, name = "REC " + (track.clips.size + 1))
+                next = next.editTrack(track.id) { it.copy(clips = it.clips + clip) }
+                save(next)
                 marker.delete()
             }
             return next
@@ -158,7 +202,7 @@ class Transport(private val context: Context) {
                 val beat = RATE * 60.0 / initial.bpm
                 val lead = if (record) (beat * initial.beats * options.countBars).roundToLong() else 0L
                 val shift = options.correction * RATE / 1000
-                if (target != null) take = Take(dir, target, from, lead + shift)
+                if (target != null) take = Take(dir, target, from, lead + shift, punchEnd)
                 val size = options.buffer.coerceIn(256, BLOCK)
                 val mix = FloatArray(BLOCK * 2)
                 val mono = FloatArray(BLOCK)

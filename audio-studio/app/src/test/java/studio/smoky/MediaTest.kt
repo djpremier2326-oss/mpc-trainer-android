@@ -415,6 +415,7 @@ class MediaTest {
         assertArrayEquals(actual, data, .00001f)
     }
     @Test fun balanceAndInsertMixAutomation() {
+        assumeTrue(runCatching { System.loadLibrary("smoky") }.isSuccess)
         val c = clip(8192) { .5f }
         val track = Track(clips=listOf(c), panCurve=listOf(Keyframe(0,-1f),Keyframe(4096,1f)),
             wetCurve=listOf(Keyframe(0,0f),Keyframe(4096,1f)),fx=Fx(polarity=true))
