@@ -236,6 +236,68 @@ class MediaTest {
         assertEquals("RF64", String(Wav.header(0x40000000L, RATE, 16), 0, 4))
     }
 
+    @Test fun channelRoutingMergeAndSilenceInsertion() {
+        val c = Clip(length = 4)
+        val pcm = floatArrayOf(.25f, -.75f, .5f, .125f, -1f, 1f, .75f, .25f)
+        sourceFile(dir, c.source).outputStream().use { PcmWriter(it).write(pcm, 4) }
+        val modes = listOf(.25f to -.75f, .25f to .25f, -.75f to -.75f, -.25f to -.25f, -.75f to .25f)
+        for ((channel, pair) in modes.withIndex()) {
+            val result = render(project(c.copy(channel = channel)))
+            assertArrayEquals(floatArrayOf(pair.first, pair.second), result.copyOf(2), 0f)
+        }
+        val split = c.insertSilence(2, 77)
+        assertEquals(2, split.size)
+        val merged = mergeClips(dir, split)
+        assertEquals(81L, merged.length)
+        val expected = pcm.copyOfRange(0, 4) + FloatArray(154) + pcm.copyOfRange(4, 8)
+        assertArrayEquals(expected, render(project(merged)), 0f)
+        assertArrayEquals(pcm, render(project(c)), 0f)
+    }
+
+    @Test fun sparseSourceReadBeyondIntFrameBoundary() {
+        val distant = Int.MAX_VALUE + 90L
+        val clip = Clip(length = 1, offset = distant)
+        RandomAccessFile(sourceFile(dir, clip.source), "rw").use { file ->
+            file.seek(distant * 8)
+            file.write(ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN).putFloat(.25f).putFloat(-.75f).array())
+        }
+        assertArrayEquals(floatArrayOf(.25f, -.75f), render(project(clip)), 0f)
+    }
+
+    @Test fun rf64StreamingWaveAndIntegerExtremes() {
+        val bytes = ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN)
+            .putShort(Short.MIN_VALUE).putShort(Short.MAX_VALUE).putShort(0).putShort(1).array()
+        val rf64 = Wav.header(0x40000000L, RATE, 16)
+        ByteBuffer.wrap(rf64).order(ByteOrder.LITTLE_ENDIAN)
+            .putLong(20, rf64.size.toLong()).putLong(28, 8L).putLong(36, 2L)
+        val streaming = Wav.header(2, RATE, 16)
+        ByteBuffer.wrap(streaming).order(ByteOrder.LITTLE_ENDIAN).putInt(4, -1).putInt(40, -1)
+        for (header in listOf(rf64, streaming)) {
+            val file = File(dir, "stream.wav")
+            file.writeBytes(header + bytes)
+            val pcm = ByteArrayOutputStream()
+            assertTrue(Pcm.decode(file, PcmWriter(pcm)))
+            val out = FloatArray(4)
+            ByteBuffer.wrap(pcm.toByteArray()).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer().get(out)
+            assertArrayEquals(floatArrayOf(-1f, 32767f / 32768, 0f, 1f / 32768), out, 0f)
+        }
+        for (bits in listOf(8, 24, 32)) {
+            val data = when (bits) {
+                8 -> byteArrayOf(0, -1)
+                24 -> byteArrayOf(0, 0, -128, -1, -1, 127)
+                else -> ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN)
+                    .putInt(Int.MIN_VALUE).putInt(Int.MAX_VALUE).array()
+            }
+            val raw = ByteArrayOutputStream()
+            val decoder = Decoder(RATE, 2, bits, false, true, PcmWriter(raw))
+            decoder.decode(ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN))
+            decoder.finish()
+            val decoded = ByteBuffer.wrap(raw.toByteArray()).order(ByteOrder.LITTLE_ENDIAN)
+            assertEquals(-1f, decoded.float, 0f)
+            assertEquals(1f - 1f / (1L shl (bits - 1)), decoded.float, .000001f)
+        }
+    }
+
     @Test fun monoBigEndianAiff() {
         val aiff = File(dir, "test.aiff")
         DataOutputStream(aiff.outputStream()).use {

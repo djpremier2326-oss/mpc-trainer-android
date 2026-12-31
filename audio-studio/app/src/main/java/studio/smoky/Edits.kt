@@ -12,7 +12,17 @@ fun Clip.normalized(dir: File): Clip {
         while (cursor < length) {
             val n = min(BLOCK.toLong(), length - cursor).toInt()
             pool.read(source, offset + cursor, n, data)
-            for (i in 0 until n * 2) peak = max(peak, abs(data[i]))
+            for (i in 0 until n) {
+                val left = data[2 * i]
+                val right = data[2 * i + 1]
+                val magnitude = when (channel) {
+                    1 -> abs(left)
+                    2 -> abs(right)
+                    3 -> abs((left + right) * .5f)
+                    else -> max(abs(left), abs(right))
+                }
+                peak = max(peak, magnitude)
+            }
             cursor += n
         }
     }
@@ -187,4 +197,17 @@ fun Track.freeze(dir: File, tail: Long = 0): Track {
     }
     val audio = Clip(source = target, start = start, length = range.frames, name = name)
     return copy(clips = listOf(audio), trim = 0f, fx = Fx(), thaw = FrozenSource(clips, trim, fx))
+}
+
+/** Insert a gap at the cursor. Split children keep their fades and original media. */
+fun Clip.insertSilence(frame: Long, duration: Long): List<Clip> {
+    if (duration <= 0 || frame < start || frame >= end) return listOf(this)
+    return split(frame).map { if (it.start >= frame) it.copy(start = Math.addExact(it.start, duration)) else it }
+}
+
+/** Consolidate selected clips and gaps before mixer FX, writing a fresh immutable source. */
+fun mergeClips(dir: File, clips: List<Clip>): Clip {
+    require(clips.isNotEmpty())
+    val track = Track(name = clips.minBy { it.start }.name, clips = clips)
+    return track.freeze(dir).clips.single()
 }

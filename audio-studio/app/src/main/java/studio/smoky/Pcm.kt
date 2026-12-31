@@ -136,7 +136,11 @@ internal object Pcm {
             while (filePointer + 8 <= length()) {
                 val chunk = tag()
                 var n = u32(big)
-                if (chunk == "data" && n == 0xffffffffL && form == "RF64") n = extendedSize
+                // Non-seekable WAV writers may leave the data size unknown. RF64 instead
+                // stores its exact byte count in the preceding ds64 block.
+                if (chunk == "data" && n == 0xffffffffL) {
+                    n = if (form == "RF64") extendedSize else length() - filePointer
+                }
                 require(n >= 0 && n <= length() - filePointer) { "Truncated $chunk" }
                 val next = filePointer + n + n % 2
                 when (chunk) {
@@ -150,13 +154,19 @@ internal object Pcm {
                         var codec = u16(false)
                         channels = u16(false)
                         rate = u32(false).toInt()
-                        skipBytes(6)
+                        skipBytes(4)
+                        val blockAlign = u16(false)
                         bits = u16(false)
                         if (codec == 65534 && n >= 40) {
                             skipBytes(8)
                             codec = u16(false)
                         }
                         if (codec != 1 && codec != 3) return false
+                        require(channels in 1..2 && blockAlign % channels == 0)
+                        val packedBits = blockAlign / channels * 8
+                        require(bits > 0 && bits <= packedBits)
+                        // PCM with fewer valid bits is left-justified in each sample container.
+                        if (codec == 1) bits = packedBits else require(bits == packedBits)
                         floating = codec == 3
                     }
                     "COMM" -> {

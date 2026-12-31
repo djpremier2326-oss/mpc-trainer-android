@@ -172,6 +172,7 @@ class Projects(private val root: File) {
             require(t.thaw?.clips?.isEmpty() != true)
             for (c in t.clips + t.thaw?.clips.orEmpty()) {
                 c.source.safeId()
+                require(c.channel in 0..4)
                 require(ids.add(c.id.safeId()))
                 require(c.start in safeFrames && c.end in safeFrames && c.length > 0 && c.offset >= 0)
                 require(c.sourceLength in safeFrames && c.fadeIn in safeFrames && c.fadeOut in safeFrames)

@@ -196,8 +196,27 @@ class Renderer(dir: File, project: Project) : Closeable {
             if (remaining < c.fadeOut) amp *= remaining.toFloat() / c.fadeOut
             val j = (if (c.reverse) n - i - 1 else i) * 2
             val d = (dest + i) * 2
-            samples[d] += input[j] * amp
-            samples[d + 1] += input[j + 1] * amp
+            val left = input[j]
+            val right = input[j + 1]
+            when (c.channel) {
+                1, 2, 3 -> {
+                    val mono = when (c.channel) {
+                        1 -> left
+                        2 -> right
+                        else -> (left + right) * .5f
+                    }
+                    samples[d] += mono * amp
+                    samples[d + 1] += mono * amp
+                }
+                4 -> {
+                    samples[d] += right * amp
+                    samples[d + 1] += left * amp
+                }
+                else -> {
+                    samples[d] += left * amp
+                    samples[d + 1] += right * amp
+                }
+            }
         }
     }
 

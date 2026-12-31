@@ -116,6 +116,8 @@ data class Clip(
     // These preserve a continuous gain ramp even if a split lands inside the fade.
     val inSkip: Long = 0,
     val outSkip: Long = 0,
+    /** 0 stereo, 1 left to both, 2 right to both, 3 mono mix, 4 swap L/R. */
+    val channel: Int = 0,
 ) {
     val end get() = start + length
 
