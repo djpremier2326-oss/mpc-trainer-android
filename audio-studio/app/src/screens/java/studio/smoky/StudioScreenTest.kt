@@ -81,12 +81,12 @@ class StudioScreenTest {
         }
         wav.outputStream().use { out -> out.write(Wav.header(n.toLong(),RATE,16)); out.write(data.array()) }
         ui.runOnIdle { studio.addAudio(Uri.fromFile(wav)) }
-        ui.waitUntil(15000) { studio.busy.isEmpty() }
+        ui.waitUntil(15000) { ui.waitForIdle(); studio.busy.isEmpty() }
         ui.runOnIdle {
             check(studio.clip?.length==n.toLong())
             studio.seek(2L*RATE)
         }
-        ui.waitUntil(10000) { studio.folder.listFiles().orEmpty().any { it.extension=="peaks" } }
+        ui.waitUntil(10000) { ui.waitForIdle(); studio.folder.listFiles().orEmpty().any { it.extension=="peaks" } }
         ui.onNodeWithText("Разрез").performClick()
         ui.runOnIdle { check(studio.track.clips.size==2) }
         capture("$name-wave")
