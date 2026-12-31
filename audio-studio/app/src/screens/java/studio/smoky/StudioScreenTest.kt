@@ -16,6 +16,7 @@ import android.net.Uri
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.*
+import kotlinx.coroutines.runBlocking
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -101,10 +102,10 @@ class StudioScreenTest {
         ui.onNodeWithText("Что войдёт в ZIP").assertExists()
         ui.onNodeWithText("Отмена").performClick()
         ui.onNodeWithText("Что войдёт в ZIP").assertDoesNotExist()
-        ui.runOnIdle {
-            studio.change(original)
-            studio.save(true)
-        }
+        ui.runOnIdle { studio.change(original) }
+        // Robolectric may reuse filesDir for the next screen configuration.
+        // Wait for earlier saves on the serial disk dispatcher before teardown.
+        runBlocking(studio.disk) { studio.files.save(original) }
     }
 
     @Config(qualifiers="w360dp-h720dp-port-mdpi")
