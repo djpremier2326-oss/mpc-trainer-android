@@ -81,18 +81,14 @@ object Wav {
         start: Long = 0, end: Long = p.end, tail: Long = 0, progress: (Float) -> Boolean = { true },
     ): Float {
         require(bits == 16 || bits == 24 || bits == 32)
-        require(rate in 8000..192000 && start >= 0 && end > start && tail >= 0)
-        val length = Math.addExact(end - start, tail)
-        val frames = Math.addExact(Math.multiplyExact(length, rate.toLong()), RATE / 2L) / RATE
+        val range = BounceRange(rate, start, end, tail)
         val stream = BufferedOutputStream(out, 65536)
-        stream.write(header(frames, rate, bits))
+        stream.write(header(range.frames, rate, bits))
         val bytes = ByteBuffer.allocate(BLOCK * 8).order(ByteOrder.LITTLE_ENDIAN)
-        var peak = 0f
-        val resampler = Resampler(RATE, rate) { data, n ->
+        val peak = range.render(dir, p, progress) { data, n ->
             bytes.clear()
             for (i in 0 until n * 2) {
                 val value = data[i]
-                peak = max(peak, abs(value))
                 when (bits) {
                     16 -> bytes.putShort((value * 32768f).roundToInt().coerceIn(-32768, 32767).toShort())
                     24 -> {
@@ -105,23 +101,7 @@ object Wav {
             }
             stream.write(bytes.array(), 0, bytes.position())
         }
-        val samples = FloatArray(BLOCK * 2)
-        Renderer(dir, p).use { renderer ->
-            var offset = 0L
-            while (offset < length) {
-                if (!progress(offset.toFloat() / length)) throw CancellationException()
-                val remaining = end - start - offset
-                // Keep processing delay/reverb after the selected range, excluding any later clips.
-                if (remaining == 0L) renderer.update(p.copy(tracks = p.tracks.map { it.copy(clips = emptyList()) }))
-                val n = min(BLOCK.toLong(), if (remaining > 0) remaining else length - offset).toInt()
-                renderer.render(start + offset, n, samples)
-                resampler.feed(samples, n)
-                offset += n
-            }
-        }
-        resampler.finish()
         stream.flush()
-        progress(1f)
         return peak
     }
 
@@ -161,5 +141,45 @@ object Wav {
             putInt(if (rf64) -1 else size.toInt())
         }
         return header.array()
+    }
+}
+
+
+/** Shared time range, selection tail and resampling semantics for all offline encoders. */
+internal class BounceRange(private val rate: Int, private val start: Long, end: Long, tail: Long) {
+    private val end = end
+    private val length: Long
+    val frames: Long
+    init {
+        require(rate in 8000..192000 && start >= 0 && end > start && tail >= 0)
+        length = Math.addExact(end - start, tail)
+        frames = Math.addExact(Math.multiplyExact(length, rate.toLong()), RATE / 2L) / RATE
+    }
+
+    fun render(
+        dir: File, p: Project, progress: (Float) -> Boolean, send: (FloatArray, Int) -> Unit,
+    ): Float {
+        var peak = 0f
+        val resampler = Resampler(RATE, rate) { data, n ->
+            for (i in 0 until 2 * n) peak = max(peak, abs(data[i]))
+            send(data, n)
+        }
+        val samples = FloatArray(BLOCK * 2)
+        Renderer(dir, p).use { renderer ->
+            var offset = 0L
+            while (offset < length) {
+                if (!progress(offset.toFloat() / length)) throw CancellationException()
+                val remaining = end - start - offset
+                // Keep processing delay/reverb after the selected range, excluding any later clips.
+                if (remaining == 0L) renderer.update(p.copy(tracks = p.tracks.map { it.copy(clips = emptyList()) }))
+                val n = min(BLOCK.toLong(), if (remaining > 0) remaining else length - offset).toInt()
+                renderer.render(start + offset, n, samples)
+                resampler.feed(samples, n)
+                offset += n
+            }
+        }
+        resampler.finish()
+        progress(1f)
+        return peak
     }
 }

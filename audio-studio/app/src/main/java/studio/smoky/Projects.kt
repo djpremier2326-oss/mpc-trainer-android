@@ -158,16 +158,23 @@ class Projects(private val root: File) {
 
     private fun decode(file: File): Project {
         val p = json.decodeFromString<Project>(file.readText())
+        require(p.tracks.isNotEmpty())
         p.id.safeId()
-        require(p.bpm > 0 && p.beats > 0)
+        require(p.bpm in 1..999 && p.beats in 1..64)
+        // The export path multiplies timeline positions by the target sample rate.
+        val safeFrames = 0L..(Long.MAX_VALUE / 192000 - RATE * 60L)
+        require(p.markers.all { it in safeFrames } && p.master.clips.isEmpty())
         val ids = HashSet<String>()
         for (t in p.tracks + p.master) {
             require(ids.add(t.id.safeId()))
-            require(t.automation.zipWithNext().all { (a, b) -> a.frame <= b.frame })
+            require(t.automation.all { it.frame in safeFrames && it.db in -160f..60f })
+            require(t.automation.indices.all { it == 0 || t.automation[it-1].frame <= t.automation[it].frame })
             for (c in t.clips) {
                 c.source.safeId()
                 require(ids.add(c.id.safeId()))
-                require(c.start >= 0 && c.length >= 0 && c.offset >= 0 && c.end >= c.start)
+                require(c.start in safeFrames && c.end in safeFrames && c.length > 0 && c.offset >= 0)
+                require(c.sourceLength in safeFrames && c.fadeIn in safeFrames && c.fadeOut in safeFrames)
+                require(c.inSkip in safeFrames && c.outSkip in safeFrames)
                 require(c.length <= c.sourceLength && c.offset <= c.sourceLength - c.length)
             }
         }
