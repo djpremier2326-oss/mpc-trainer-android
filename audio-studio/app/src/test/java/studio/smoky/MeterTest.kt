@@ -36,4 +36,14 @@ class MeterTest {
         assertTrue(requireNotNull(result.interpolatedPeak) - result.peak > 2.5)
         assertNull(result.integrated)
     }
+
+    @Test fun matchingNeverBoostsTheQuieterTrack() {
+        val mix = Readings(-0.2, -16.0, 0.4, -15.0, 0.2)
+        val reference = Readings(-1.0, -9.0, 0.8, -8.0, -0.5)
+        val m = requireNotNull(matchLevels(mix, reference))
+        assertEquals(-16.2, m.target, 1e-6)
+        assertTrue(m.gainA in 0f..1f && m.gainB in 0f..1f)
+        assertEquals(-15.0 + dbfs(m.gainA.toDouble()), -8.0 + dbfs(m.gainB.toDouble()), 1e-5)
+        assertNull(matchLevels(mix, reference.copy(integrated=null)))
+    }
 }

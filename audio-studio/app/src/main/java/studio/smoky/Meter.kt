@@ -196,3 +196,16 @@ internal class Spectrum {
         return levels.read() to bars
     }
 }
+
+internal data class Match(val gainA: Float, val gainB: Float, val target: Double)
+
+/** Attenuate only. Match both programs while leaving 1 dB above their measured true peaks. */
+internal fun matchLevels(a: Readings, b: Readings): Match? {
+    val la = a.integrated ?: return null
+    val lb = b.integrated ?: return null
+    val target = min(
+        la - max(0.0, (a.interpolatedPeak ?: a.peak) + 1),
+        lb - max(0.0, (b.interpolatedPeak ?: b.peak) + 1)
+    )
+    return Match(10.0.pow((target-la)/20).toFloat(), 10.0.pow((target-lb)/20).toFloat(), target)
+}

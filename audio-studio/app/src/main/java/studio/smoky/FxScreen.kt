@@ -114,7 +114,7 @@ fun FxScreen(
                     LiveScope(en, live)
                 }
                 if (tab == 4) {
-                    OfflineMeter(en, project, dir)
+                    OfflineMeter(en, project, dir, playing)
                 }
                 when (tab) {
                     0 -> Equalizer(en, fx, onChange)
@@ -397,34 +397,19 @@ private fun Readout(r: Readings) {
 }
 
 @Composable
-private fun OfflineMeter(en:Boolean, project:Project, dir:File) {
+private fun OfflineMeter(en:Boolean, project:Project, dir:File, playing:Boolean) {
     var analyze by remember(project) { mutableStateOf(false) }
     var progress by remember(project) { mutableIntStateOf(0) }
     var result by remember(project) { mutableStateOf<Readings?>(null) }
     var error by remember(project) { mutableStateOf<String?>(null) }
     LaunchedEffect(analyze, project) {
         if (!analyze || project.end <= 0) return@LaunchedEffect
-        val end = project.end
         progress = 0
         error = null
         result = null
         try {
             result = withContext(Dispatchers.Default) {
-                val meter = Loudness()
-                val block = FloatArray(2*BLOCK)
-                var at = 0L
-                Renderer(dir,project).use { renderer ->
-                    while (at < end) {
-                        ensureActive()
-                        val n = min(BLOCK.toLong(), end-at).toInt()
-                        renderer.render(at,n,block)
-                        meter.feed(block,n)
-                        at += n
-                        val pct = (100.0*at/end).toInt()
-                        if (pct != progress) progress = pct
-                    }
-                }
-                meter.finish()
+                analyzeMix(dir,project) { if (it != progress) progress = it }
             }
         } catch (e: CancellationException) {
             throw e
@@ -447,5 +432,25 @@ private fun OfflineMeter(en:Boolean, project:Project, dir:File) {
             Text("≈ ${number(tp)} dBTP",color=if(tp>0) hot else mint,fontWeight=FontWeight.Bold)
         }
         Readout(v)
+        ReferencePicker(en,project,dir,playing,v)
     }
+}
+
+
+internal suspend fun analyzeMix(dir: File, project: Project, onProgress: (Int) -> Unit): Readings {
+    val end = project.end
+    val meter = Loudness()
+    val block = FloatArray(2*BLOCK)
+    var at = 0L
+    Renderer(dir,project).use { renderer ->
+        while (at < end) {
+            currentCoroutineContext().ensureActive()
+            val n = min(BLOCK.toLong(), end-at).toInt()
+            renderer.render(at,n,block)
+            meter.feed(block,n)
+            at += n
+            onProgress((100.0*at/end).toInt())
+        }
+    }
+    return meter.finish()
 }
