@@ -27,9 +27,9 @@ import kotlin.math.*
 class Clock(private val ppq: Int, private val tempo: List<Tempo>) {
     private val samples = DoubleArray(tempo.size)
     init {
-        require(ppq in 1..32767 && tempo.first().tick == 0L && tempo.all { it.micros in 1..0xffffff })
+        require(ppq in 1..32767 && tempo.isNotEmpty() && tempo.first().tick == 0L && tempo.all { it.micros in 1..0xffffff })
         for (i in 1 until tempo.size) {
-            require(tempo[i].tick >= tempo[i-1].tick)
+            require(tempo[i].tick > tempo[i-1].tick)
             samples[i] = samples[i-1] + (tempo[i].tick - tempo[i-1].tick) * scale(i-1)
         }
     }

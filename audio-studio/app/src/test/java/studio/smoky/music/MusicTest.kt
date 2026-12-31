@@ -83,4 +83,39 @@ class MusicTest {
         assertThrows(IOException::class.java) { renderScore(dir,p) { throw IOException() } }
         assertEquals(before,dir.listFiles()!!.size)
     }
+
+    @Test fun keyAndRhythmConfidence() {
+        val chord = Part(notes=listOf(60,64,67).map { Note(0,it,480) })
+        assertEquals("C Maj",keyEstimate(chord)?.name)
+        assertNull(keyEstimate(chord.copy(drums=true)))
+        val dir = folder.root
+        val frames = 3*RATE
+        val bytes = ByteBuffer.allocate(frames*8).order(ByteOrder.LITTLE_ENDIAN)
+        for (i in 0 until frames step RATE/2) bytes.putFloat(i*8,1f)
+        sourceFile(dir,"click").writeBytes(bytes.array())
+        val result = tempoEstimate(dir,Slice("click",0,frames.toLong()))
+        assertEquals("120 BPM",result?.name)
+        assertEquals(100,result?.confidence)
+    }
+
+    @Test fun shortChunksMatchPreviewAndStereoExport() {
+        val dir = folder.root
+        val p = Part(notes=listOf(Note(0,69,240,100)),layer=library[3],patch=library[6],loopBeats=1)
+        val c = renderScore(dir,p)
+        val data = sourceFile(dir,c.source).readBytes()
+        val preview = ByteBuffer.allocate(data.size).order(ByteOrder.LITTLE_ENDIAN)
+        SequenceReader(dir,p).use {
+            val block = FloatArray(74)
+            while (true) {
+                val n = it.read(block)
+                if (n==0) break
+                for (i in 0 until n*2) preview.putFloat(block[i])
+            }
+        }
+        assertArrayEquals(data,preview.array())
+        val out = ByteArrayOutputStream()
+        exportPart(dir,p,out) {}
+        assertEquals(24000*6+44,out.size())
+        assertEquals(1,dir.listFiles()!!.size)
+    }
 }
