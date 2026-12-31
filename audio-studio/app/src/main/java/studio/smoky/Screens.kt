@@ -57,7 +57,18 @@ fun ChannelSettings(s:Studio) {
     val tr=s.track
     var name by remember { mutableStateOf(false) }
     var delete by remember { mutableStateOf(false) }
-    var gain by remember { mutableFloatStateOf(tr.automation.firstOrNull { it.frame==s.time }?.db ?: 0f) }
+    var mode by remember { mutableIntStateOf(0) }
+    val curves = when (mode) {
+        0 -> tr.automation.map { Keyframe(it.frame,it.db) }
+        1 -> tr.panCurve
+        else -> tr.wetCurve
+    }
+    fun setCurve(nodes:List<Keyframe>) = s.setTrack(when(mode) {
+        0 -> tr.copy(automation=nodes.map { Point(it.frame,it.value) })
+        1 -> tr.copy(panCurve=nodes)
+        else -> tr.copy(wetCurve=nodes)
+    })
+    var gain by remember(mode) { mutableFloatStateOf(curves.firstOrNull { it.frame==s.time }?.value ?: if(mode==2) 1f else 0f) }
     Sheet(s,tr.name) {
         Strip {
             Key(s.t("Название","Name")) { name=true }
@@ -94,16 +105,23 @@ fun ChannelSettings(s:Studio) {
             }
         }
         if (tr.sidechainId!=null) Param(s,"Duck · dB",tr.duck,0f..30f) { s.setTrack(tr.copy(duck=it)) }
-        Label(s.t("Автоматизация громкости","Volume automation")+"   ·   "+formatTime(s.time))
-        Param(s,"Δ dB",gain,-36f..12f) { gain=it }
+        Label(s.t("Автоматизация","Automation")+"   ·   "+formatTime(s.time))
+        Strip {
+            for ((i,title) in listOf("Gain", "Pan", "FX Mix").withIndex()) Key(title,mode==i) { mode=i }
+        }
+        when (mode) {
+            0 -> Param(s,"Δ dB",gain,-36f..12f) { gain=it }
+            1 -> Param(s,"Δ Pan",gain,-1f..1f) { gain=it }
+            else -> Param(s,"× Wet",gain,0f..1f,1f) { gain=it }
+        }
         Strip {
             Key(s.t("+ Точка","+ Point")) {
-                s.setTrack(tr.copy(automation=(tr.automation.filterNot { it.frame==s.time }+Point(s.time,gain)).sortedBy { it.frame }))
+                setCurve((curves.filterNot { it.frame==s.time }+Keyframe(s.time,gain)).sortedBy { it.frame })
             }
-            Key(s.t("Удалить точку","Remove point"),enabled=tr.automation.any { it.frame==s.time }) {
-                s.setTrack(tr.copy(automation=tr.automation.filterNot { it.frame==s.time }))
+            Key(s.t("Удалить точку","Remove point"),enabled=curves.any { it.frame==s.time }) {
+                setCurve(curves.filterNot { it.frame==s.time })
             }
-            tr.automation.forEach { pt -> Key(formatTime(pt.frame),tint=Mint) { s.seek(pt.frame);gain=pt.db } }
+            curves.forEach { pt -> Key(formatTime(pt.frame),tint=Mint) { s.seek(pt.frame);gain=pt.value } }
         }
         Strip {
             Key(if(tr.frozen) s.t("Разморозить","Unfreeze") else s.t("Заморозить","Freeze"),enabled=(tr.frozen || tr.clips.isNotEmpty()) && !s.recording && !tr.bus) {
@@ -241,6 +259,13 @@ fun Settings(s:Studio) {
         }
         Param(s,s.t("Высота дорожек","Track height"),o.rowHeight.toFloat(),108f..260f,112f) { s.options(o.copy(rowHeight=it.roundToInt())) }
         Label("AAudio   ·   48 kHz   ·   float32   ·   CPU ${info.load}%   ·   xruns ${info.xruns}",Mint)
+        Strip {
+            val modes=listOf(s.t("Экономия","Eco"),s.t("Баланс","Balanced"),s.t("Быстрый","Performance"))
+            modes.forEachIndexed { index,title ->
+                Key(title,index==o.profile) { s.options(o.copy(profile=index,buffer=1024 shr index)) }
+            }
+        }
+        if(o.profile==0) Label(s.t("Спектр в реальном времени отключён","Live spectrum disabled"))
         Label(s.t("Буфер в кадрах, со следующего запуска","Buffer frames, next playback"))
         Strip {
             for (n in listOf(256,512,1024,2048)) Key(n.toString(),o.buffer==n) { s.options(o.copy(buffer=n)) }

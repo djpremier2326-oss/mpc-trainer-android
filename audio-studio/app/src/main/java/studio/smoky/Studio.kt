@@ -166,18 +166,30 @@ class Studio(val app: Application) : AndroidViewModel(app) {
         change(next)
         if (next.tracks.none { it.id == selected }) selected = next.tracks.first().id
     }
-    fun setTrack(item:Track, commit:Boolean=true) = change(p.editTrack(item.id) { item }, commit)
+    fun setTrack(item:Track, commit:Boolean=true) {
+        val old = p.tracks.firstOrNull { it.id==item.id }
+        val adjusted = if (old?.linked==true && item.linked && old.volume!=item.volume) {
+            val delta = item.volume-old.volume
+            p.copy(tracks=p.tracks.map {
+                if(it.id==item.id) item
+                else if (it.linked) it.copy(volume=(it.volume+delta).coerceIn(-72f,12f)) else it
+            })
+        } else p.editTrack(item.id) { item }
+        change(adjusted,commit)
+    }
     fun arm(item: Track) {
         change(p.copy(tracks=p.tracks.map { it.copy(arm = it.id == item.id && !it.arm) }))
         select(item)
     }
     fun select(item: Track, c: Clip?=null) {
         selected = item.id
+        if (c==null) { ids=emptySet(); return }
+        val members=if(c.group==null) setOf(c.id) else p.tracks.flatMap { it.clips }
+            .filter { it.group==c.group }.mapTo(mutableSetOf()) { it.id }
         ids = when {
-            c == null -> emptySet()
-            !multiple -> setOf(c.id)
-            c.id in ids -> ids - c.id
-            else -> ids + c.id
+            !multiple -> members
+            c.id in ids -> ids - members
+            else -> ids + members
         }
     }
     fun addTrack() {
@@ -281,7 +293,10 @@ class Studio(val app: Application) : AndroidViewModel(app) {
         if (clips.isEmpty()) return
         val origin = clips.minOf { it.start }
         val delta = (if (duplicate) clips.maxOf { it.end } else time) - origin
-        val copies = clips.associate { it.id to it.copy(id=uid(),start=it.start+delta) }
+        val groups=mutableMapOf<String,String>()
+        val copies = clips.associate { c ->
+            c.id to c.copy(id=uid(),start=c.start+delta,group=c.group?.let { groups.getOrPut(it,::uid) })
+        }
         if (!duplicate) setTrack(track.copy(clips=track.clips + copies.values))
         else change(p.copy(tracks=p.tracks.map { tr ->
             tr.copy(clips=tr.clips + tr.clips.mapNotNull { copies[it.id] })

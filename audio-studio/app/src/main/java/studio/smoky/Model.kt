@@ -42,7 +42,10 @@ data class Project(
 data class Point(val frame: Long, val db: Float)
 
 @Serializable
-data class FrozenSource(val clips: List<Clip>, val trim: Float, val fx: Fx)
+data class Keyframe(val frame: Long, val value: Float)
+
+@Serializable
+data class FrozenSource(val clips: List<Clip>, val trim: Float, val fx: Fx, val wet:List<Keyframe> = emptyList())
 
 @Serializable
 data class Track(
@@ -65,12 +68,15 @@ data class Track(
     val sidechainId: String? = null,
     val duck: Float = 0f,
     val thaw: FrozenSource? = null,
+    val linked: Boolean = false,
+    val panCurve: List<Keyframe> = emptyList(),
+    val wetCurve: List<Keyframe> = emptyList(),
 ) {
     val frozen get() = thaw != null
 
     fun unfreeze(): Track {
         val original = thaw ?: return this
-        return copy(clips = original.clips, trim = original.trim, fx = original.fx, thaw = null)
+        return copy(clips = original.clips, trim = original.trim, fx = original.fx, wetCurve=original.wet, thaw = null)
     }
 
     fun crossfade(id: String): Track {
@@ -118,6 +124,7 @@ data class Clip(
     val outSkip: Long = 0,
     /** 0 stereo, 1 left to both, 2 right to both, 3 mono mix, 4 swap L/R. */
     val channel: Int = 0,
+    val group: String? = null,
 ) {
     val end get() = start + length
 

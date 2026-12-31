@@ -53,6 +53,9 @@ class Renderer(dir: File, project: Project) : Closeable {
     private val clean = Fx()
     private val buffer = FloatArray(BLOCK * 2)
     private val input = FloatArray(BLOCK * 2)
+    private val dry = FloatArray(BLOCK * 2)
+    private val envelope = FloatArray(BLOCK)
+    private val panValues = FloatArray(BLOCK)
     var peaks = FloatArray(p.tracks.size + 1)
         private set
 
@@ -220,13 +223,30 @@ class Renderer(dir: File, project: Project) : Closeable {
         }
     }
 
+    /** Absolute-frame interpolation keeps automation independent of I/O block boundaries. */
+    private fun curve(points:List<Keyframe>, start:Long, n:Int, out:FloatArray) {
+        var right=points.binarySearchBy(start) { it.frame }.let { if (it<0) -it-1 else it+1 }
+        for (i in 0 until n) {
+            val at=start+i
+            while(right<points.size && at>=points[right].frame) right++
+            val a=points[max(0,right-1)]
+            val b=points[min(points.lastIndex,right)]
+            out[i]=if(a.frame==b.frame) a.value else a.value+(b.value-a.value)*(at-a.frame)/(b.frame-a.frame)
+        }
+    }
+
     private fun channel(t: Track, samples: FloatArray, start: Long, frames: Int): Float {
         if (t.trim != 0f) {
             val g = linear(t.trim)
             for (i in 0 until frames * 2) samples[i] *= g
         }
         if (!t.fx.bypass && t.fx != clean) {
+            if (t.wetCurve.isNotEmpty()) samples.copyInto(dry,0,0,frames*2)
             inserts.getOrPut(t.id) { Dsp(RATE) }.process(samples, frames, t.fx)
+            if (t.wetCurve.isNotEmpty()) {
+                curve(t.wetCurve,start,frames,envelope)
+                for (j in 0 until frames*2) samples[j]=dry[j]+envelope[j/2].coerceIn(0f,1f)*(samples[j]-dry[j])
+            }
         }
         val key = t.sidechainId?.let { keys[it] }
         if (key != null && t.duck > 0) {
@@ -245,8 +265,7 @@ class Renderer(dir: File, project: Project) : Closeable {
             ducks[t.id] = envelope
         }
         val pan = t.pan.coerceIn(-1f, 1f)
-        val left = (1f - max(0f, pan))
-        val right = (1f + min(0f, pan))
+        if (t.panCurve.isNotEmpty()) curve(t.panCurve,start,frames,panValues)
         val fader = linear(t.volume)
         var peak = 0f
         var gain = fader
@@ -263,6 +282,9 @@ class Renderer(dir: File, project: Project) : Closeable {
                 gain = fader * linear(a.db + (frame - a.frame) * slope)
                 step = linear(slope)
             }
+            val balance = if (t.panCurve.isEmpty()) pan else (pan + panValues[i]).coerceIn(-1f, 1f)
+            val left = 1f-max(0f,balance)
+            val right = 1f+min(0f,balance)
             val l = samples[i * 2] * left * gain
             val r = samples[i * 2 + 1] * right * gain
             samples[i * 2] = l

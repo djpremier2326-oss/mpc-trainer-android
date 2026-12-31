@@ -184,7 +184,7 @@ fun Clip.stretch(dir: File, speed: Float, semitones: Float): Clip {
 fun Track.freeze(dir: File, tail: Long = 0): Track {
     require(!bus && !frozen && clips.isNotEmpty() && tail >= 0)
     val isolated = copy(
-        volume = 0f, pan = 0f, mute = false, automation = emptyList(),
+        volume = 0f, pan = 0f, mute = false, automation = emptyList(), panCurve = emptyList(),
         outputId = null, sendId = null, sidechainId = null, duck = 0f,
     )
     val p = Project(tracks = listOf(isolated), master = Track())
@@ -196,7 +196,7 @@ fun Track.freeze(dir: File, tail: Long = 0): Track {
         range.render(dir, p, { true }, writer::write)
     }
     val audio = Clip(source = target, start = start, length = range.frames, name = name)
-    return copy(clips = listOf(audio), trim = 0f, fx = Fx(), thaw = FrozenSource(clips, trim, fx))
+    return copy(clips = listOf(audio), trim = 0f, fx = Fx(), wetCurve=emptyList(), thaw = FrozenSource(clips, trim, fx, wetCurve))
 }
 
 /** Insert a gap at the cursor. Split children keep their fades and original media. */

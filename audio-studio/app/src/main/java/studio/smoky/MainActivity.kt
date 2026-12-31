@@ -106,7 +106,7 @@ private fun Root(s: Studio) {
         Page.FX -> {
             val tr = s.fxTrack
             FxScreen(s.en,tr.name,tr,s.p,s.folder,s.playing,{ s.play() },
-                { fx -> s.setTrack(tr.copy(fx=fx)) },{ s.page=s.back },s.stats.live)
+                { fx -> s.setTrack(tr.copy(fx=fx)) },{ s.page=s.back },s.stats.live) { fx -> s.setTrack(tr.copy(fx=fx), false) }
         }
         Page.MUSIC -> MusicStudio(s.en,s.folder,s.p.bpm,s.clip,s.musicTab,{s.page=Page.TIMELINE},s::rendered)
         Page.PROJECTS -> ProjectsScreen(s,{ backup.launch(s.p.name+".smoky.zip") },

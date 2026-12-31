@@ -17,7 +17,7 @@ data class Options(
     val en: Boolean = false, val orange: Boolean = false, val full: Boolean = false,
     val buffer: Int = 512, val input: Int = 0, val output: Int = 0, val correction: Int = 0,
     val countBars: Int = 1, val monitor: Boolean = false, val rowHeight: Int = 112,
-    val snap: Int = 4, val metronome: Boolean = false, val orientation: Int = -1,
+    val profile: Int = 1, val snap: Int = 4, val metronome: Boolean = false, val orientation: Int = -1,
 )
 data class Stats(
     val position: Long = 0, val count: Int = 0, val peaks: FloatArray = floatArrayOf(),
@@ -48,7 +48,8 @@ internal class Take(private val dir: File, val track: String, val start: Long, v
     private val stream = FileOutputStream(file)
     private val bytes = ByteBuffer.allocate(BLOCK * 8).order(ByteOrder.LITTLE_ENDIAN)
     private var received = 0L
-    private var skipFrames = skip
+    private var skipFrames = skip.coerceAtLeast(0L)
+    private var padding = (-skip).coerceAtLeast(0L)
     private val history = FloatArray(240)
     private var index = 0
     private var maximum = 0f
@@ -57,15 +58,17 @@ internal class Take(private val dir: File, val track: String, val start: Long, v
     init { journal() }
 
     fun align(latency: Int) {
-        val aligned = (skip + latency).coerceAtLeast(0L)
-        if (aligned != skipFrames) {
+        val shift = skip + latency
+        val aligned = shift.coerceAtLeast(0L)
+        if (aligned != skipFrames || padding != (-shift).coerceAtLeast(0L)) {
+            padding = (-shift).coerceAtLeast(0L)
             skipFrames = aligned
             journal()
         }
     }
     private fun journal() {
         val next = File(dir, "$source.new")
-        next.writeText("$track\n$start\n$skipFrames")
+        next.writeText("$track\n${start+padding}\n$skipFrames")
         check(next.renameTo(marker))
     }
 
@@ -101,8 +104,10 @@ internal class Take(private val dir: File, val track: String, val start: Long, v
                 val source = marker.nameWithoutExtension
                 val lines = marker.readLines()
                 val track = next.tracks.find { it.id == lines[0] } ?: return@forEach
-                val offset = lines[2].toLong()
-                val size = sourceFile(dir, source).length() / 8
+                val offset = lines[2].toLong().coerceAtLeast(0L)
+                val file = sourceFile(dir, source)
+                val size = file.length() / 8
+                if (file.length() % 8 != 0L) RandomAccessFile(file,"rw").use { it.setLength(size*8) }
                 if (size > offset && track.clips.none { it.source == source }) {
                     val clip = Clip(source = source, start = lines[1].toLong(), offset = offset,
                         length = size - offset, name = "REC " + (track.clips.size + 1))
@@ -158,12 +163,22 @@ class Transport(private val context: Context) {
                 val mix = FloatArray(BLOCK * 2)
                 val mono = FloatArray(BLOCK)
                 val scope = FloatArray(2048)
+                val refreshNanos = when(options.profile) {
+                    0 -> 66_000_000L
+                    2 -> 20_000_000L
+                    else -> 33_000_000L
+                }
                 var scopeAt = 0
                 var started = false
                 var sent = 0L
                 var lastUI = 0L
                 var lastCheck = 0L
                 var latest = 0L
+                var rollovers = 0L
+                var lastCounter = 0L
+                var lastSnapshot: Project? = null
+                var tail = 0L
+                var projectEnd = 0L
                 var latency = 0
                 var mic = 0f
                 var load = 0.0
@@ -177,7 +192,10 @@ class Transport(private val context: Context) {
                     var meters = FloatArray(initial.tracks.size + 1)
                     while (!stopped.get()) {
                         val now = System.nanoTime()
-                        val played = if (started) Native.played() else 0
+                        val counter = if (started) Native.played() else 0
+                        if (counter < lastCounter) rollovers += 1L shl 32
+                        lastCounter = counter
+                        val played = rollovers + counter
                         if (played > latest) { advanced = now; latest = played }
                         check(now - advanced < 4_000_000_000L) { "Audio timeout" }
                         if (started) {
@@ -193,16 +211,16 @@ class Transport(private val context: Context) {
                                 if (now - lastCheck >= 500_000_000L) {
                                     check(dir.usableSpace > 4L * 1024 * 1024) { "Storage" }
                                     if (latency == 0 && played >= RATE / 2) {
-                                        latency = Native.latency().coerceIn(0, RATE)
+                                        latency = Native.latency().coerceIn(-RATE, RATE)
                                         take.align(latency)
                                     }
                                     lastCheck = now
                                 }
                             }
-                            if (now - lastUI >= 32_000_000L) {
+                            if (now - lastUI >= refreshNanos) {
                                 val status = Stats(position(played), ceil((lead - played) / beat).toInt().coerceAtLeast(0),
                                     meters.copyOf(), mic, Native.inputId(), Native.outputId(), latency, Native.xruns(),
-                                    load.toInt(), FloatArray(scope.size) { scope[(scopeAt + it) % scope.size] },
+                                    load.toInt(), if (options.profile==0) null else FloatArray(scope.size) { scope[(scopeAt + it) % scope.size] },
                                     take?.length ?: 0L, take?.waveform() ?: floatArrayOf())
                                 main.post { onStats(status) }
                                 lastUI = now
@@ -211,8 +229,15 @@ class Transport(private val context: Context) {
                             }
                         }
                         val p = project
-                        val tail = if ((p.tracks + p.master).any { it.fx.reverb > 0 || it.fx.delay > 0 }) 2L * RATE else 0L
-                        if (!record && loop == null && from + played >= p.end + tail) break
+                        if (p !== lastSnapshot) {
+                            tail = if ((p.tracks + p.master).any { it.fx.reverb > 0 || it.fx.delay > 0 }) 2L * RATE else 0L
+                            projectEnd = p.end
+                            lastSnapshot = p
+                        }
+                        if (!record && loop == null && from + played >= projectEnd + tail) {
+                            main.post { onStats(Stats(position=projectEnd + tail)) }
+                            break
+                        }
                         if (sent - played >= size * 2) { Thread.sleep(2); continue }
                         val begin = System.nanoTime()
                         var n = size
@@ -227,7 +252,7 @@ class Transport(private val context: Context) {
                             renderer.render(at, n, mix)
                             if (meters.size != renderer.peaks.size) meters = FloatArray(renderer.peaks.size)
                             for (i in meters.indices) meters[i] = max(meters[i], renderer.peaks[i])
-                            for (i in 0 until 2*n) {
+                            if (options.profile!=0) for (i in 0 until 2*n) {
                                 scope[scopeAt] = mix[i]
                                 scopeAt = (scopeAt + 1) % scope.size
                             }
@@ -248,6 +273,11 @@ class Transport(private val context: Context) {
                             check(Native.start() == 0) { "AAudio start" }
                             started = true
                         }
+                    }
+                    // Drain already captured frames once, even on a manual stop between blocks.
+                    if (started && take != null) {
+                        val remaining = Native.read(mono, BLOCK)
+                        if (remaining > 0) take.append(mono, remaining)
                     }
                 }
             } catch (e: Throwable) {

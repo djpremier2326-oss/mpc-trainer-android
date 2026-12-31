@@ -25,14 +25,24 @@ fun Prompt(s:Studio, title:String, initial:String, close:()->Unit, accept:(Strin
 fun Param(s:Studio,label:String,value:Float,range:ClosedFloatingPointRange<Float>,reset:Float=0f,
           preview:((Float)->Unit)?=null,apply:(Float)->Unit) {
     var input by remember { mutableStateOf(false) }
+    val latest by rememberUpdatedState(apply)
     var temp by remember { mutableStateOf<Float?>(null) }
-    Row(Modifier.fillMaxWidth().padding(horizontal=12.dp),verticalAlignment=Alignment.CenterVertically) {
-        Caption(label, Ink,13,Modifier.widthIn(max=120.dp))
-        Slider((temp?:value).coerceIn(range),{ temp=it;preview?.invoke(it) },Modifier.weight(1f),
-            valueRange=range,onValueChangeFinished={ temp?.let(apply); temp=null })
-        Caption("%.2f".format(temp?:value),Mint,12, Modifier.width(72.dp).pointerInput(label,range) {
-            detectTapGestures(onTap={input=true},onLongPress={input=true},onDoubleTap={apply(reset.coerceIn(range))})
-        }.padding(vertical=11.dp),mono=true)
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val compact = maxWidth < 270.dp
+        val knob: @Composable (Modifier)->Unit = { mod ->
+            Slider((temp?:value).coerceIn(range),{ temp=it;preview?.invoke(it) },mod,
+                valueRange=range,onValueChangeFinished={ temp?.let(apply); temp=null })
+        }
+        Column(Modifier.fillMaxWidth().padding(horizontal=if(compact) 6.dp else 12.dp)) {
+            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+                Caption(label, Ink,13,if(compact) Modifier.weight(1f) else Modifier.widthIn(max=120.dp))
+                if (!compact) knob(Modifier.weight(1f))
+                Caption("%.2f".format(temp?:value),Mint,12, Modifier.width(64.dp).pointerInput(label,range) {
+                    detectTapGestures(onTap={input=true},onLongPress={input=true},onDoubleTap={latest(reset.coerceIn(range))})
+                }.padding(vertical=if(compact) 6.dp else 11.dp),mono=true)
+            }
+            if (compact) knob(Modifier.fillMaxWidth())
+        }
     }
     if(input) Prompt(s,label,value.toString(),{ input=false }) {
         it.replace(',','.').toFloatOrNull()?.takeIf { a->a.isFinite() }?.let { a->apply(a.coerceIn(range)) }
@@ -48,6 +58,11 @@ fun Actions(s:Studio) {
             if (s.page!=Page.EDITOR) Key(s.t("Правка","Edit"),tint=Ink) { s.page=Page.EDITOR }
             Key(s.t("Дубль","Duplicate"),tint=Ink) { s.paste(true) }
             Key(s.t("Выбор","Multi"),s.multiple) { s.multiple=!s.multiple; if(!s.multiple) s.ids=setOf(c.id) }
+            if (c.group!=null || s.ids.size>1) Key(if (c.group!=null) s.t("Разгруппировать","Ungroup") else s.t("Группа","Group")) {
+                val group = if (c.group!=null) null else uid()
+                s.edit { listOf(it.copy(group=group)) }
+                s.multiple=false
+            }
             Key(s.t("Копия","Copy"),tint=Ink) { s.clipboard=s.selectedClips() }
             Key(s.t("Вырезать","Cut"),tint=Ink) { s.clipboard=s.selectedClips();s.edit { emptyList() };s.ids=emptySet() }
         }
@@ -64,6 +79,11 @@ fun Editor(s:Studio) {
     var speed by remember { mutableFloatStateOf(1f) }
     var pitch by remember { mutableFloatStateOf(0f) }
     var controls by remember { mutableStateOf(false) }
+    var gap by remember { mutableStateOf(false) }
+    if (gap) Prompt(s,s.t("Тишина, мс","Silence, ms"),"250",{gap=false}) { text ->
+        val ms=text.toLongOrNull() ?: return@Prompt
+        if(ms>0 && ms < (Long.MAX_VALUE-s.p.end)/RATE) s.edit { it.insertSilence(s.time,ms*RATE/1000) }
+    }
     Column(Modifier.fillMaxSize()) {
         Header(s,c?.name ?: s.track.name) {
             Key(if(s.playing) "Ⅱ" else "▶",tint=Mint) { s.play() }
@@ -106,6 +126,19 @@ fun Editor(s:Studio) {
             Key("A–B",enabled=s.start<s.end && s.start<c.end && s.end>c.start) {
                 s.change(s.p.editClip(c.id) { it.trim(max(it.start,s.start),min(it.end,s.end)) })
             }
+            Key(listOf("Stereo","L → Mono","R → Mono","Mono","R ↔ L")[c.channel],tint=Mint) {
+                val mode=(c.channel+1)%5
+                s.edit { listOf(it.copy(channel=mode)) }
+            }
+            Key(s.t("+ Тишина","+ Silence"),enabled=s.time in c.start until c.end) { gap=true }
+            Key(s.t("Склеить","Merge"),enabled=s.track.clips.count { it.id in s.ids }>1) {
+                val item=s.track
+                val clips=item.clips.filter { it.id in s.ids }
+                s.work(s.t("Склейка","Merging"), { mergeClips(s.folder,clips) }) { merged ->
+                    s.setTrack(item.copy(clips=item.clips-clips.toSet()+merged))
+                    s.ids=setOf(merged.id)
+                }
+            }
             Key("Reverse",c.reverse) { s.edit { listOf(it.copy(reverse=!it.reverse)) } }
             Key(s.t("Нормализация","Normalize")) { s.process { listOf(it.normalized(s.folder)) } }
             Key("Crossfade") { s.setTrack(s.track.crossfade(c.id)) }
@@ -129,6 +162,8 @@ fun Mixer(s:Studio) {
                     color=colors[2],bus=true)))
             }
         }
+        val screenWidth=androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp
+        val stripWidth=(screenWidth/(s.p.tracks.size+1)-4.dp).coerceIn(164.dp,244.dp)
         Row(Modifier.fillMaxSize().horizontalScroll(rememberScrollState())) {
             (s.p.tracks+s.p.master).forEachIndexed { index,tr ->
                 key(tr.id) {
@@ -136,7 +171,7 @@ fun Mixer(s:Studio) {
                     val color=if(master) Amber else Color(tr.color)
                     val value=s.stats.peaks.getOrElse(index) { 0f }
                     val label=if(value>0f) "%.1f".format(20*log10(value)) else "−∞"
-                    Column(Modifier.padding(2.dp).width(158.dp).fillMaxHeight().background(Panel)
+                    Column(Modifier.padding(2.dp).width(stripWidth).fillMaxHeight().background(Panel)
                         .verticalScroll(rememberScrollState()).padding(4.dp),horizontalAlignment=Alignment.CenterHorizontally) {
                         Box(Modifier.fillMaxWidth().height(4.dp).background(color))
                         Caption(tr.name,color,15,Modifier.padding(vertical=6.dp).clickable(enabled=!master) {
@@ -148,9 +183,9 @@ fun Mixer(s:Studio) {
                                 Key("S",tr.solo,Mint) { s.setTrack(tr.copy(solo=!tr.solo)) }
                                 Key("R",tr.arm,Red,!s.recording) { s.arm(tr) }
                             }
-                            if (master) Key("FX") { s.fx(tr) }
+                            if (master) Caption("  Stereo",Muted)
                         }
-                        if (!master) Row {
+                        Row {
                             Key("FX",tr.fx!=Fx()) { s.fx(tr) }
                             Key("Bypass",tr.fx.bypass,Muted) { s.setTrack(tr.copy(fx=tr.fx.copy(bypass=!tr.fx.bypass))) }
                         }
@@ -166,7 +201,12 @@ fun Mixer(s:Studio) {
                             s.setTrack(tr.copy(pan=it))
                         }
                         Param(s,"Trim",tr.trim,-24f..24f) { s.setTrack(tr.copy(trim=it)) }
-                        if(!master) Key(s.t("Канал","Channel")) { s.select(tr);s.page=Page.CHANNEL }
+                        if (!master) {
+                            Row {
+                                Key(s.t("Канал","Channel")) { s.select(tr);s.page=Page.CHANNEL }
+                                Key("Link",tr.linked,Mint) { s.setTrack(tr.copy(linked=!tr.linked)) }
+                            }
+                        } else Key(s.t("Мастеринг","Mastering")) { s.fx(tr) }
                         Key(s.t("Копировать","Copy")) { copy=tr }
                         if(copy!=null) Key(s.t("Применить","Paste")) {
                             val other=copy!!

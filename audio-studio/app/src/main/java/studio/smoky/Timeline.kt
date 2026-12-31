@@ -284,7 +284,7 @@ fun Lane(s:Studio,tr:Track,index:Int,modifier:Modifier,editor:Boolean=false) {
             clipRect(max(0f,x),top,min(size.width,x+w),top+h) {
                 drawRect(color,Offset(x,top),Size(w,header))
                 paint.textSize=11.sp.toPx()
-                canvasText((if(c.midi!=null) "MIDI  " else "")+c.name,max(0f,x)+6.dp.toPx(),top+14.dp.toPx(),paint)
+                canvasText((if(c.midi!=null) "MIDI  " else if (c.group!=null) "◆  " else "")+c.name,max(0f,x)+6.dp.toPx(),top+14.dp.toPx(),paint)
                 waves[c.source]?.let { samples ->
                     val base=top+header+(h-header)/2
                     val stride=max(1f,1.dp.toPx())
@@ -319,6 +319,17 @@ fun Lane(s:Studio,tr:Track,index:Int,modifier:Modifier,editor:Boolean=false) {
             drawCircle(accent,4.dp.toPx(),point)
             previous=point
         }
+        fun curve(nodes:List<Keyframe>,tint:Color,scale:Float,offset:Float) {
+            var last:Offset?=null
+            for (node in nodes) {
+                val point=Offset((node.frame-s.left)*px,size.height*(offset-node.value*scale))
+                last?.let { drawLine(tint,it,point,1.5.dp.toPx()) }
+                drawCircle(tint,3.dp.toPx(),point)
+                last=point
+            }
+        }
+        curve(tr.panCurve,Color(0xff9cbbff),.45f,.5f)
+        curve(tr.wetCurve,Mint,.9f,.95f)
         if (tr.arm && s.recording) {
             val wave=s.stats.wave
             for (k in wave.indices) {

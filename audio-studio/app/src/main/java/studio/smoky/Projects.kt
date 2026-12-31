@@ -169,6 +169,10 @@ class Projects(private val root: File) {
             require(ids.add(t.id.safeId()))
             require(t.automation.all { it.frame in safeFrames && it.db in -160f..60f })
             require(t.automation.indices.all { it == 0 || t.automation[it-1].frame <= t.automation[it].frame })
+            for (lane in listOf(t.panCurve,t.wetCurve,t.thaw?.wet.orEmpty())) {
+                require(lane.all { it.frame in safeFrames && it.value in -1f..1f })
+                require(lane.indices.all { it == 0 || lane[it-1].frame < lane[it].frame })
+            }
             require(t.thaw?.clips?.isEmpty() != true)
             for (c in t.clips + t.thaw?.clips.orEmpty()) {
                 c.source.safeId()

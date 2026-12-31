@@ -414,4 +414,20 @@ class MediaTest {
         ByteBuffer.wrap(bytes.toByteArray()).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer().get(data)
         assertArrayEquals(actual, data, .00001f)
     }
+    @Test fun balanceAndInsertMixAutomation() {
+        val c = clip(8192) { .5f }
+        val track = Track(clips=listOf(c), panCurve=listOf(Keyframe(0,-1f),Keyframe(4096,1f)),
+            wetCurve=listOf(Keyframe(0,0f),Keyframe(4096,1f)),fx=Fx(polarity=true))
+        val session = Project(tracks=listOf(track),master=dry)
+        val signal=render(session,137)
+        assertArrayEquals(signal,render(session,2048),.00001f)
+        assertEquals(.5f,signal[0],.0001f)
+        assertEquals(0f,signal[1],.0001f)
+        assertEquals(0f,signal[4096],.0001f)
+        assertEquals(0f,signal[8192],.0001f)
+        assertEquals(-.5f,signal[8193],.0001f)
+        val baked=track.freeze(dir)
+        assertEquals(track,baked.unfreeze())
+        assertArrayEquals(signal,render(session.copy(tracks=listOf(baked))),.0001f)
+    }
 }
