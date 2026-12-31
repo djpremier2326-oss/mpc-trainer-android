@@ -79,7 +79,7 @@ class Projects(private val root: File) {
     }
 
     private fun validAsset(name: String): Boolean {
-        if (name.substringAfterLast('.') !in setOf("f32", "original")) return false
+        if (name.substringAfterLast('.') !in setOf("f32", "original", "bank")) return false
         val stem = name.substringBeforeLast('.')
         return stem.isNotEmpty() && stem.all { it.isLetterOrDigit() || it == '-' || it == '_' }
     }
@@ -136,7 +136,7 @@ class Projects(private val root: File) {
                             val n = zip.read(buffer)
                             if (n < 0) break
                             size += n
-                            if (entry.name == MANIFEST) require(size <= manifestBudget)
+                            if (entry.name == MANIFEST || target.extension == "bank") require(size <= manifestBudget)
                             if (remaining < n + 4L * 1024 * 1024) throw IOException("Storage full")
                             out.write(buffer, 0, n)
                             remaining -= n
@@ -169,7 +169,8 @@ class Projects(private val root: File) {
             require(ids.add(t.id.safeId()))
             require(t.automation.all { it.frame in safeFrames && it.db in -160f..60f })
             require(t.automation.indices.all { it == 0 || t.automation[it-1].frame <= t.automation[it].frame })
-            for (c in t.clips) {
+            require(t.thaw?.clips?.isEmpty() != true)
+            for (c in t.clips + t.thaw?.clips.orEmpty()) {
                 c.source.safeId()
                 require(ids.add(c.id.safeId()))
                 require(c.start in safeFrames && c.end in safeFrames && c.length > 0 && c.offset >= 0)
@@ -182,7 +183,7 @@ class Projects(private val root: File) {
     }
 
     private fun checkSources(p: Project, dir: File) {
-        for (t in p.tracks) for (c in t.clips) {
+        for (t in p.tracks) for (c in t.clips + t.thaw?.clips.orEmpty()) {
             val f = sourceFile(dir, c.source)
             require(f.isFile && f.length() % 8 == 0L && f.length() / 8 >= c.sourceLength)
         }

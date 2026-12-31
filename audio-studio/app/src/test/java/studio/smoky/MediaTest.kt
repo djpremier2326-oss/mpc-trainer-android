@@ -154,6 +154,31 @@ class MediaTest {
         }
     }
 
+    @Test fun freezeRetainsSourceAndMixerAfterArchiveRestore() {
+        val files = Projects(File(dir, "freeze"))
+        val source = clip(9009) { .5f * sin(.01f * it) }.copy(start = 300L, midi = "{}")
+        val tr = Track(clips = listOf(source), trim = -3f, pan = .25f, volume = -6f)
+        val p = project().copy(tracks = listOf(tr))
+        val session = files.dir(p)
+        sourceFile(dir, source.source).copyTo(sourceFile(session, source.source))
+        File(session, "my_bank.bank").writeText("metadata")
+        val frozen = tr.freeze(session, 345L)
+        val baked = p.copy(tracks = listOf(frozen))
+        assertTrue(frozen.frozen)
+        assertEquals(0f, frozen.trim, 0f)
+        assertEquals(tr.volume, frozen.volume, 0f)
+        assertEquals(tr.pan, frozen.pan, 0f)
+        assertEquals(345L, baked.end - p.end)
+        assertArrayEquals(render(p), render(baked, root = session).copyOf((p.end*2).toInt()), 0f)
+        val archive = ByteArrayOutputStream()
+        files.backup(baked, archive)
+        val copy = files.restore(archive.toByteArray().inputStream())
+        val original = copy.tracks.first().unfreeze()
+        assertEquals(tr, original)
+        assertArrayEquals(render(p), render(copy.copy(tracks = listOf(original)), root = files.dir(copy)), 0f)
+        assertEquals("metadata", File(files.dir(copy), "my_bank.bank").readText())
+    }
+
     @Test fun repeatedReadCachedPeaksNormalizationAndSlices() {
         val c = clip(30005) { if (it in 100..4000 || it in 22000..29000) .5f else 0f }
         val a = Peaks.read(dir, c.source)

@@ -169,3 +169,22 @@ fun Clip.stretch(dir: File, speed: Float, semitones: Float): Clip {
         inSkip = (inSkip / speed.toDouble()).roundToLong(), outSkip = (outSkip / speed.toDouble()).roundToLong(),
     )
 }
+
+/** Bake only the pre-fader insert chain. Routing, sidechain and automation stay editable. */
+fun Track.freeze(dir: File, tail: Long = 0): Track {
+    require(!bus && !frozen && clips.isNotEmpty() && tail >= 0)
+    val isolated = copy(
+        volume = 0f, pan = 0f, mute = false, automation = emptyList(),
+        outputId = null, sendId = null, sidechainId = null, duck = 0f,
+    )
+    val p = Project(tracks = listOf(isolated), master = Track())
+    val start = clips.minOf { it.start }
+    val range = BounceRange(RATE, start, p.end, tail)
+    val target = uid()
+    sourceFile(dir, target).atomicWrite { stream ->
+        val writer = PcmWriter(stream)
+        range.render(dir, p, { true }, writer::write)
+    }
+    val audio = Clip(source = target, start = start, length = range.frames, name = name)
+    return copy(clips = listOf(audio), trim = 0f, fx = Fx(), thaw = FrozenSource(clips, trim, fx))
+}

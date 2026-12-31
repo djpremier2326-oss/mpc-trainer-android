@@ -42,6 +42,9 @@ data class Project(
 data class Point(val frame: Long, val db: Float)
 
 @Serializable
+data class FrozenSource(val clips: List<Clip>, val trim: Float, val fx: Fx)
+
+@Serializable
 data class Track(
     val id: String = uid(),
     val name: String = "Audio",
@@ -61,7 +64,15 @@ data class Track(
     val sendDb: Float = -12f,
     val sidechainId: String? = null,
     val duck: Float = 0f,
+    val thaw: FrozenSource? = null,
 ) {
+    val frozen get() = thaw != null
+
+    fun unfreeze(): Track {
+        val original = thaw ?: return this
+        return copy(clips = original.clips, trim = original.trim, fx = original.fx, thaw = null)
+    }
+
     fun crossfade(id: String): Track {
         val target = clips.find { it.id == id } ?: return this
         var fadeIn = target.fadeIn
