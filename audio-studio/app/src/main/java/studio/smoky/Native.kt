@@ -29,9 +29,9 @@ object Native {
     external fun latency(): Int
     external fun close()
 
-    internal external fun allocate(rate: Int): Long
-    internal external fun process(handle: Long, stereo: FloatArray, frames: Int, parameters: FloatArray): Float
-    internal external fun release(handle: Long)
+    external fun allocate(rate: Int): Long
+    external fun process(handle: Long, stereo: FloatArray, frames: Int, parameters: FloatArray): Float
+    external fun release(handle: Long)
 }
 
 /** A zero threshold disables the compressor or gate. EQ gains are dB, times ms, frequencies Hz. */
