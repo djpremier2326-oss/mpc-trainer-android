@@ -69,9 +69,11 @@ fun FxScreen(
     onChange: (Fx) -> Unit,
     onClose: () -> Unit,
     live: FloatArray? = null,
+    onPreview: (Fx) -> Unit = {},
 ) {
     fun t(ru: String, english: String) = if (en) english else ru
     val fx = track.fx
+    val controls = InsertControls(onChange,onPreview)
     val master = project.master.id == track.id
     var tab by remember(track.id) { mutableIntStateOf(if (master) 4 else 0) }
     var alternate by remember(track.id) { mutableStateOf(fx) }
@@ -120,15 +122,15 @@ fun FxScreen(
                     OfflineMeter(en, project, dir, playing)
                 }
                 when (tab) {
-                    0 -> Equalizer(en, fx, onChange)
-                    1 -> Dynamics(en, fx, onChange)
-                    2 -> Coloration(en, fx, onChange)
-                    3 -> Space(en, fx, onChange)
-                    4 -> Master(en, fx, onChange)
-                    5 -> Voice(en, fx, onChange)
+                    0 -> controls.Equalizer(en, fx)
+                    1 -> controls.Dynamics(en, fx)
+                    2 -> controls.Coloration(en, fx)
+                    3 -> controls.Space(en, fx)
+                    4 -> controls.Master(en, fx)
+                    5 -> controls.Voice(en, fx)
                 }
                 Section(t("Вся цепь","Whole chain"))
-                Param("Dry / Wet",fx.mix,0f..1f,1f,en, "%") { onChange(fx.copy(mix=it)) }
+                controls.Param("Dry / Wet",fx.mix,0f..1f,1f,en, "%") { fx.copy(mix=it) }
                 Text(t("Число · нажмите для ввода, дважды для сброса",
                     "Tap a value to enter it, double tap to reset"),
                     color=muted,fontSize=12.sp,modifier=Modifier.padding(vertical=12.dp))
@@ -201,11 +203,13 @@ private fun Section(name:String) {
     }
 }
 
+private class InsertControls(val set:(Fx)->Unit, val preview:(Fx)->Unit)
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun Param(
+private fun InsertControls.Param(
     name: String, value: Float, range: ClosedFloatingPointRange<Float>, reset: Float,
-    en: Boolean, unit: String = "%", logarithmic: Boolean = false, change:(Float)->Unit
+    en: Boolean, unit: String = "%", logarithmic: Boolean = false, change:(Float)->Fx
 ) {
     val scale = if (unit=="%") 100f else 1f
     val step = when {
@@ -230,13 +234,16 @@ private fun Param(
         Text(name, color=ink,fontSize=13.sp,modifier=Modifier.weight(1.05f))
         Slider(
             value=inverse(draft),
-            onValueChange={ draft=(round(direct(it)*scale/step)*step/scale).coerceIn(range) },
+            onValueChange={
+                draft=(round(direct(it)*scale/step)*step/scale).coerceIn(range)
+                preview(change(draft))
+            },
             valueRange=inverse(range.start)..inverse(range.endInclusive),
-            onValueChangeFinished={ if (draft != v) change(draft) },
+            onValueChangeFinished={ set(change(draft)) },
             modifier=Modifier.weight(1.4f).padding(horizontal=6.dp)
         )
         Box(Modifier.width(79.dp).height(46.dp)
-            .combinedClickable(onClick=::exact,onLongClick=::exact,onDoubleClick={change(reset)}),
+            .combinedClickable(onClick=::exact,onLongClick=::exact,onDoubleClick={set(change(reset))}),
             contentAlignment=Alignment.CenterEnd) {
             Text(format(draft) + (if (unit=="%") "%" else " $unit"),
                 color=if (draft == reset) muted else MaterialTheme.colorScheme.primary,
@@ -251,7 +258,7 @@ private fun Param(
             text={ OutlinedTextField(value=field,onValueChange={field=it}, singleLine=true,
                 label={ Text("${format(range.start)} … ${format(range.endInclusive)} $unit") }) },
             dismissButton={TextButton(onClick={edit=false}){Text(if(en) "Cancel" else "Отмена")}},
-            confirmButton={TextButton(enabled=input!=null,onClick={input?.let(change); edit=false}){Text("OK")}}
+            confirmButton={TextButton(enabled=input!=null,onClick={input?.let { set(change(it)) }; edit=false}){Text("OK")}}
         )
     }
 }
@@ -268,92 +275,92 @@ private fun Select(labels: List<String>, index:Int, apply:(Int)->Unit) {
 }
 
 @Composable
-private fun Equalizer(en:Boolean, f:Fx, set:(Fx)->Unit) {
+private fun InsertControls.Equalizer(en:Boolean, f:Fx) {
     Section(if(en) "Filtering · 0 = off" else "Фильтры · 0 = выкл")
-    Param("HP",f.hpHz,0f..5000f,0f,en,"Hz",true) { set(f.copy(hpHz=it)) }
-    Param("LP",f.lpHz,0f..22000f,0f,en,"Hz",true) { set(f.copy(lpHz=it)) }
-    Param("Notch",f.notch,0f..20000f,0f,en,"Hz",true) { set(f.copy(notch=it)) }
+    Param("HP",f.hpHz,0f..5000f,0f,en,"Hz",true) { f.copy(hpHz=it) }
+    Param("LP",f.lpHz,0f..22000f,0f,en,"Hz",true) { f.copy(lpHz=it) }
+    Param("Notch",f.notch,0f..20000f,0f,en,"Hz",true) { f.copy(notch=it) }
     Section(if(en) "Parametric" else "Параметрический")
-    Param(if(en) "Gain" else "Усиление",f.eqDb,-18f..18f,0f,en,"dB") { set(f.copy(eqDb=it)) }
-    Param(if(en) "Frequency" else "Частота",f.eqHz,20f..20000f,1500f,en,"Hz",true) { set(f.copy(eqHz=it)) }
-    Param("Q",f.eqQ,.1f..12f,1f,en,"") { set(f.copy(eqQ=it)) }
-    Param("Low shelf",f.lowDb,-15f..15f,0f,en,"dB") { set(f.copy(lowDb=it)) }
-    Param("High shelf",f.highDb,-15f..15f,0f,en,"dB") { set(f.copy(highDb=it)) }
+    Param(if(en) "Gain" else "Усиление",f.eqDb,-18f..18f,0f,en,"dB") { f.copy(eqDb=it) }
+    Param(if(en) "Frequency" else "Частота",f.eqHz,20f..20000f,1500f,en,"Hz",true) { f.copy(eqHz=it) }
+    Param("Q",f.eqQ,.1f..12f,1f,en,"") { f.copy(eqQ=it) }
+    Param("Low shelf",f.lowDb,-15f..15f,0f,en,"dB") { f.copy(lowDb=it) }
+    Param("High shelf",f.highDb,-15f..15f,0f,en,"dB") { f.copy(highDb=it) }
     Section(if(en) "Graphic · 8 bands" else "Графический · 8 полос")
     listOf("63","125","250","500","1k","2k","4k","8k").forEachIndexed { i,hz ->
         Param("$hz Hz",f.graphic.getOrNull(i) ?: 0f,-12f..12f,0f,en,"dB") { value ->
-            set(f.copy(graphic=List(8) { j -> if (i==j) value else f.graphic.getOrNull(j) ?: 0f }))
+            f.copy(graphic=List(8) { j -> if (i==j) value else f.graphic.getOrNull(j) ?: 0f })
         }
     }
 }
 
 @Composable
-private fun Dynamics(en:Boolean, f:Fx, set:(Fx)->Unit) {
+private fun InsertControls.Dynamics(en:Boolean, f:Fx) {
     Section(if(en) "Gate and compression · 0 dB = off" else "Гейт и компрессия · 0 дБ = выкл")
-    Param(if (en) "Denoise" else "Шумоподавление",f.denoise,-90f..0f,0f,en,"dB") { set(f.copy(denoise=it)) }
-    Param("Expander",f.expansion,-90f..0f,0f,en,"dB") { set(f.copy(expansion=it)) }
-    Param("Gate",f.gate,-80f..0f,0f,en,"dB") { set(f.copy(gate=it)) }
-    Param(if(en) "Threshold" else "Порог",f.threshold,-60f..0f,0f,en,"dB") { set(f.copy(threshold=it)) }
-    Param("Ratio",f.ratio,1f..20f,4f,en,"×") { set(f.copy(ratio=it)) }
-    Param(if(en) "Attack" else "Атака",f.attack,.1f..200f,8f,en,"ms",true) { set(f.copy(attack=it)) }
-    Param(if(en) "Release" else "Спад",f.release,5f..2000f,125f,en,"ms",true) { set(f.copy(release=it)) }
+    Param(if (en) "Denoise" else "Шумоподавление",f.denoise,-90f..0f,0f,en,"dB") { f.copy(denoise=it) }
+    Param("Expander",f.expansion,-90f..0f,0f,en,"dB") { f.copy(expansion=it) }
+    Param("Gate",f.gate,-80f..0f,0f,en,"dB") { f.copy(gate=it) }
+    Param(if(en) "Threshold" else "Порог",f.threshold,-60f..0f,0f,en,"dB") { f.copy(threshold=it) }
+    Param("Ratio",f.ratio,1f..20f,4f,en,"×") { f.copy(ratio=it) }
+    Param(if(en) "Attack" else "Атака",f.attack,.1f..200f,8f,en,"ms",true) { f.copy(attack=it) }
+    Param(if(en) "Release" else "Спад",f.release,5f..2000f,125f,en,"ms",true) { f.copy(release=it) }
     Section(if(en) "Transient and tone" else "Атака и тембр")
-    Param("De-esser",f.deEss,0f..1f,0f,en) { set(f.copy(deEss=it)) }
-    Param(if(en) "Transient" else "Транзиенты",f.punch,0f..1f,0f,en) { set(f.copy(punch=it)) }
-    Param(if(en) "Multiband" else "3 полосы",f.bands,0f..1f,0f,en) { set(f.copy(bands=it)) }
+    Param("De-esser",f.deEss,0f..1f,0f,en) { f.copy(deEss=it) }
+    Param(if(en) "Transient" else "Транзиенты",f.punch,0f..1f,0f,en) { f.copy(punch=it) }
+    Param(if(en) "Multiband" else "3 полосы",f.bands,0f..1f,0f,en) { f.copy(bands=it) }
 }
 
 @Composable
-private fun Coloration(en:Boolean, f:Fx, set:(Fx)->Unit) {
+private fun InsertControls.Coloration(en:Boolean, f:Fx) {
     Section(if(en) "Saturation" else "Насыщение")
     Select(listOf("Soft clip","Tube","Hard clip","Drive"),f.driveType) { set(f.copy(driveType=it)) }
-    Param("Drive",f.drive,0f..1f,0f,en) { set(f.copy(drive=it)) }
-    Param("Bitcrusher",f.crush,0f..1f,0f,en) { set(f.copy(crush=it)) }
-    Param(if(en) "Sample hold" else "Дискретность",f.decimation,0f..1f,0f,en) { set(f.copy(decimation=it)) }
-    Param(if(en) "Vinyl dust" else "Винил",f.vinyl,0f..1f,0f,en) { set(f.copy(vinyl=it)) }
-    Param(if(en) "Tape hiss" else "Шум ленты",f.hiss,0f..1f,0f,en) { set(f.copy(hiss=it)) }
+    Param("Drive",f.drive,0f..1f,0f,en) { f.copy(drive=it) }
+    Param("Bitcrusher",f.crush,0f..1f,0f,en) { f.copy(crush=it) }
+    Param(if(en) "Sample hold" else "Дискретность",f.decimation,0f..1f,0f,en) { f.copy(decimation=it) }
+    Param(if(en) "Vinyl dust" else "Винил",f.vinyl,0f..1f,0f,en) { f.copy(vinyl=it) }
+    Param(if(en) "Tape hiss" else "Шум ленты",f.hiss,0f..1f,0f,en) { f.copy(hiss=it) }
     Section(if(en) "Modulation" else "Модуляция")
     Select(listOf("Chorus","Flanger","Vibrato","Phaser","Rotary"),f.modulation) { set(f.copy(modulation=it)) }
-    Param(if(en) "Depth" else "Глубина",f.chorus,0f..1f,0f,en) { set(f.copy(chorus=it)) }
-    Param("Wow / Flutter",f.wow,0f..1f,0f,en) { set(f.copy(wow=it)) }
-    Param("Tremolo",f.tremolo,0f..1f,0f,en) { set(f.copy(tremolo=it)) }
-    Param("LFO",f.speed,.1f..12f,.65f,en,"Hz") { set(f.copy(speed=it)) }
+    Param(if(en) "Depth" else "Глубина",f.chorus,0f..1f,0f,en) { f.copy(chorus=it) }
+    Param("Wow / Flutter",f.wow,0f..1f,0f,en) { f.copy(wow=it) }
+    Param("Tremolo",f.tremolo,0f..1f,0f,en) { f.copy(tremolo=it) }
+    Param("LFO",f.speed,.1f..12f,.65f,en,"Hz") { f.copy(speed=it) }
 }
 
 @Composable
-private fun Space(en:Boolean, f:Fx, set:(Fx)->Unit) {
+private fun InsertControls.Space(en:Boolean, f:Fx) {
     Section(if(en) "Delay" else "Задержка")
     Select(listOf("Echo","Stereo","Ping pong","Tape"),f.echo) { set(f.copy(echo=it)) }
-    Param("Delay",f.delay,0f..1f,0f,en) { set(f.copy(delay=it)) }
-    Param(if(en) "Time" else "Время",f.delayMs,5f..1800f,300f,en,"ms") { set(f.copy(delayMs=it)) }
-    Param(if(en) "Feedback" else "Повтор",f.feedback,0f..0.9f,.32f,en) { set(f.copy(feedback=it)) }
+    Param("Delay",f.delay,0f..1f,0f,en) { f.copy(delay=it) }
+    Param(if(en) "Time" else "Время",f.delayMs,5f..1800f,300f,en,"ms") { f.copy(delayMs=it) }
+    Param(if(en) "Feedback" else "Повтор",f.feedback,0f..0.9f,.32f,en) { f.copy(feedback=it) }
     Section(if(en) "Reverb" else "Реверберация")
     Select(listOf("Room","Hall","Plate","Spring"),f.room) { set(f.copy(room=it)) }
-    Param("Reverb",f.reverb,0f..1f,0f,en) { set(f.copy(reverb=it)) }
+    Param("Reverb",f.reverb,0f..1f,0f,en) { f.copy(reverb=it) }
 }
 
 @Composable
-private fun Voice(en:Boolean, f:Fx, set:(Fx)->Unit) {
+private fun InsertControls.Voice(en:Boolean, f:Fx) {
     Section(if (en) "Pitch · monophonic, experimental" else "Высота · один голос, эксперимент")
     Select(if (en) listOf("Chromatic","Major","Minor") else listOf("Хроматика","Мажор","Минор"),
         f.scale) { set(f.copy(scale=it)) }
     if (f.scale != 0) Select(listOf("C","C♯","D","D♯","E","F","F♯","G","G♯","A","A♯","B"),
         f.root) { set(f.copy(root=it)) }
-    Param(if(en) "Correction" else "Коррекция",f.tune,0f..1f,0f,en) { set(f.copy(tune=it)) }
-    Param(if(en) "Vowel EQ" else "Формантный EQ",f.formant,-12f..12f,0f,en,"st") { set(f.copy(formant=it)) }
+    Param(if(en) "Correction" else "Коррекция",f.tune,0f..1f,0f,en) { f.copy(tune=it) }
+    Param(if(en) "Vowel EQ" else "Формантный EQ",f.formant,-12f..12f,0f,en,"st") { f.copy(formant=it) }
     Section(if(en) "Voices" else "Голоса")
-    Param("Doubler",f.doubler,0f..1f,0f,en) { set(f.copy(doubler=it)) }
-    Param("Harmony",f.harmony,0f..1f,0f,en) { set(f.copy(harmony=it)) }
-    Param(if(en) "Interval" else "Интервал",f.interval,-12f..12f,7f,en,"st") { set(f.copy(interval=it)) }
+    Param("Doubler",f.doubler,0f..1f,0f,en) { f.copy(doubler=it) }
+    Param("Harmony",f.harmony,0f..1f,0f,en) { f.copy(harmony=it) }
+    Param(if(en) "Interval" else "Интервал",f.interval,-12f..12f,7f,en,"st") { f.copy(interval=it) }
     Text(if(en) "Pitch correction adds about 25 ms of delay. Use on isolated vocals."
         else "Коррекция добавляет около 25 мс задержки. Используйте на отдельном вокале.",
         color=muted,fontSize=12.sp)
 }
 
 @Composable
-private fun Master(en:Boolean, f:Fx, set:(Fx)->Unit) {
+private fun InsertControls.Master(en:Boolean, f:Fx) {
     Section(if(en) "Stereo" else "Стерео")
-    Param(if(en) "Width" else "Ширина",f.width,0f..2f,1f,en) { set(f.copy(width=it)) }
+    Param(if(en) "Width" else "Ширина",f.width,0f..2f,1f,en) { f.copy(width=it) }
     Select(listOf(if(en) "Normal" else "Обычная", if(en) "Invert polarity" else "Инверсия"),if (f.polarity) 1 else 0) {
         set(f.copy(polarity=it==1))
     }
@@ -361,7 +368,7 @@ private fun Master(en:Boolean, f:Fx, set:(Fx)->Unit) {
     Select(if (en) listOf("Off","On") else listOf("Выкл","Вкл"),if(f.limiter) 1 else 0) {
         set(f.copy(limiter=it==1))
     }
-    Param(if(en) "Ceiling" else "Потолок",f.ceiling,-12f..0f,-.5f,en,"dB") { set(f.copy(ceiling=it)) }
+    Param(if(en) "Ceiling" else "Потолок",f.ceiling,-12f..0f,-.5f,en,"dB") { f.copy(ceiling=it) }
 }
 
 @Composable
