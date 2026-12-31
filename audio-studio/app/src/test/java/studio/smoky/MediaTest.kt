@@ -105,6 +105,55 @@ class MediaTest {
         }
     }
 
+    @Test fun busAndReturnSoloMissingTargetAndReopen() {
+        val c = clip(2490) { .5f }
+        val group = Track(bus = true, pan = -1f)
+        val aux = Track(bus = true, pan = 1f)
+        val input = Track(clips = listOf(c), outputId = group.id, sendId = aux.id, sendDb = -20f)
+        val p = project().copy(tracks = listOf(group, input, aux))
+        val mixed = render(p)
+        assertArrayEquals(floatArrayOf(.5f, .05f), mixed.copyOf(2), .00001f)
+        val solo = render(p.editTrack(aux.id) { it.copy(solo = true) })
+        assertArrayEquals(floatArrayOf(0f, .05f), solo.copyOf(2), .00001f)
+        val missing = render(p.copy(tracks = listOf(input)))
+        assertArrayEquals(floatArrayOf(.5f, .5f), missing.copyOf(2), .00001f)
+        val files = Projects(File(dir, "routing"))
+        sourceFile(dir, c.source).copyTo(sourceFile(files.dir(p), c.source))
+        files.save(p)
+        val after = files.load(p.id)
+        assertEquals(p, after)
+        assertArrayEquals(mixed, render(after, BLOCK, files.dir(after)), 0f)
+    }
+
+    @Test fun sidechainAttackReleaseAndBlockInvariance() {
+        val signal = clip(48000) { .5f }
+        val trigger = clip(4096) { .7f }
+        val input = Track(clips = listOf(trigger), mute = true)
+        val bed = Track(clips = listOf(signal), sidechainId = input.id, duck = 20f)
+        val mix = project().copy(tracks = listOf(bed, input))
+        val rendered = render(mix)
+        assertEquals(.5f, rendered.first(), .005f)
+        assertEquals(.05f, rendered[7000], .001f)
+        assertEquals(.5f, rendered.last(), .005f)
+        assertArrayEquals(rendered, render(mix, BLOCK), 0f)
+    }
+
+    @Test fun randomAccessIntoOverlapsAfterIndexUpdate() {
+        val c = clip(24000) { .25f }
+        val slices = (0 until 900).map { c.copy(id = uid(), start = 10L * it, length = 10) }.reversed()
+        val p = project(*(slices + c).toTypedArray())
+        val buf = FloatArray(50)
+        Renderer(dir, p).use { r ->
+            r.render(13058, 25, buf)
+            assertTrue(buf.all { it == .25f })
+            r.render(6058, 25, buf)
+            assertTrue(buf.all { it == .5f })
+            r.update(p.copy(tracks = listOf(p.tracks.first().copy(clips = slices))))
+            r.render(6058, 25, buf)
+            assertTrue(buf.all { it == .25f })
+        }
+    }
+
     @Test fun repeatedReadCachedPeaksNormalizationAndSlices() {
         val c = clip(30005) { if (it in 100..4000 || it in 22000..29000) .5f else 0f }
         val a = Peaks.read(dir, c.source)

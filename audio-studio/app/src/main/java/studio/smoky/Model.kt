@@ -55,6 +55,12 @@ data class Track(
     val fx: Fx = Fx(),
     val automation: List<Point> = emptyList(),
     val trim: Float = 0f,
+    val bus: Boolean = false,
+    val outputId: String? = null,
+    val sendId: String? = null,
+    val sendDb: Float = -12f,
+    val sidechainId: String? = null,
+    val duck: Float = 0f,
 ) {
     fun crossfade(id: String): Track {
         val target = clips.find { it.id == id } ?: return this
