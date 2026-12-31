@@ -58,3 +58,28 @@ dependencies {
     ksp("androidx.room:room-compiler:2.6.1")
     testImplementation("junit:junit:4.13.2")
 }
+
+val hostDsp by tasks.registering(Exec::class) {
+    workingDir = rootDir
+    commandLine("sh", "app/src/main/cpp/test-host.sh")
+}
+tasks.withType<Test>().configureEach {
+    if (System.getProperty("os.name") == "Linux") {
+        dependsOn(hostDsp)
+        systemProperty("java.library.path", layout.buildDirectory.dir("host-dsp").get().asFile)
+    }
+}
+
+// Optional Android framework tests, kept out of the small DSP suite.
+if (providers.gradleProperty("screens").isPresent) {
+    android.testOptions.unitTests.isIncludeAndroidResources = true
+    android.sourceSets["test"].java.srcDir("src/screens/java")
+    dependencies {
+        testImplementation("org.robolectric:robolectric:4.14.1")
+        testImplementation("androidx.compose.ui:ui-test-junit4:1.7.6")
+    }
+    tasks.withType<Test>().configureEach {
+        maxHeapSize = "1500m"
+        System.getenv("ROBOLECTRIC_SDK")?.let { systemProperty("robolectric.dependency.dir",it) }
+    }
+}
