@@ -37,6 +37,10 @@ import kotlin.math.*
         Key("Drums",part.drums) { s.change(part.copy(drums=!part.drums,zones=emptyList())) }
         part.layer?.let { Key("× ${it.name}") { s.change(part.copy(layer=null)) } }
     }
+    if (part.layer!=null) Strip {
+        Key("Layer",part.split==0) { s.change(part.copy(split=0)) }
+        for (split in listOf(48,60,72)) Key("Split " + pitchName(split),part.split==split) { s.change(part.copy(split=split)) }
+    }
     BankPicker(s)
     if (synth) {
         Synth(s,patch)
@@ -107,6 +111,32 @@ import kotlin.math.*
         }
         drawPath(adsr,gold,style=androidx.compose.ui.graphics.drawscope.Stroke(3f))
     }
+    Caption(s.tr("Осцилляторы  ·  ADSR  ·  отклик фильтра","Oscillators  ·  ADSR  ·  filter response"))
+    val response = remember(p.cutoff,p.resonance,p.filter) {
+        val filter = Voice(s.dir,69,100,p.copy(wave=Wave.Sine,second=Wave.Sine),null,false)
+        val impulse = DoubleArray(1024) { filter.filterSample(if (it==0) 1.0 else 0.0) }
+        FloatArray(96) { bin ->
+            val w = 2*PI*32*560.0.pow(bin/95.0)/RATE
+            val c = cos(w)
+            val t = sin(w)
+            var re = 0.0
+            var im = 0.0
+            for (x in impulse) {
+                val n = re*c-im*t+x
+                im = re*t+im*c
+                re = n
+            }
+            ((10*log10(re*re+im*im+1e-12)+48)/66).coerceIn(0.0,1.0).toFloat()
+        }
+    }
+    Canvas(Modifier.fillMaxWidth().padding(horizontal=10.dp).height(60.dp).background(Color(0xff111416))) {
+        val h=size.height
+        val w=size.width/response.lastIndex
+        for (i in 0..5) drawLine(metal,Offset(size.width*i/5,0f),Offset(size.width*i/5,h))
+        drawLine(smoke.copy(alpha=.52f),Offset(0f,h*18/66),Offset(size.width,h*18/66))
+        for (i in 1 until response.size) drawLine(mint,
+            Offset((i-1)*w,h*(1-response[i-1])),Offset(i*w,h*(1-response[i])),2f)
+    }
     Strip {
         fun next(w: Wave) = Wave.entries[(w.ordinal+1)%Wave.entries.size]
         Key("A · ${p.wave}") { edit(p.copy(wave=next(p.wave))) }
@@ -125,8 +155,11 @@ import kotlin.math.*
     Knob("Decay",p.decay,.01f..3f) { edit(p.copy(decay=it)) }
     Knob("Sustain",p.sustain,0f..1f) { edit(p.copy(sustain=it)) }
     Knob("Release",p.release,.01f..4f) { edit(p.copy(release=it)) }
+    Knob("Glide",p.glide,0f..1f) { edit(p.copy(glide=it)) }
     Knob("LFO Hz",p.lfoHz,.1f..12f) { edit(p.copy(lfoHz=it)) }
     Knob("LFO → Pitch",p.lfo,0f..1f) { edit(p.copy(lfo=it)) }
+    Knob("LFO → Gain",p.lfoGain,0f..1f) { edit(p.copy(lfoGain=it)) }
+    Knob("LFO → LP/HP",p.lfoFilter,0f..1f) { edit(p.copy(lfoFilter=it)) }
 }
 
 @Composable internal fun AudioImport(s: Session,onImported: (Clip) -> Unit) {

@@ -351,22 +351,22 @@ fun MusicStudio(en: Boolean, dir: File, bpm: Int, clip: Clip?, initialTab: Int =
 @Composable private fun Ports(s: Session) {
     Caption(s.tr("Вход MIDI · выберите устройство","MIDI input · choose a device"))
     Strip {
-        Key("Off",s.device<0) { s.midi?.disconnect(); s.device=-1; s.stop() }
+        Key("Off",s.device<0) { s.chooseDevice(null) }
         for (dev in s.available) Key(dev.properties.getString(MidiDeviceInfo.PROPERTY_NAME) ?: "MIDI ${dev.id}",s.device==dev.id) {
-            s.stop()
-            s.device=dev.id
-            s.midi?.connect(dev)
+            s.chooseDevice(dev)
         }
     }
     Strip {
-        Key(if (s.midiChannel==0) "Omni" else "In ${s.midiChannel}") { s.stop(); s.midiChannel=(s.midiChannel+1)%17 }
+        Key(if (s.midiChannel==0) "Omni" else "In ${s.midiChannel}") { s.stop(); s.midiChannel=(s.midiChannel+1)%17; s.saveProfile() }
         Key("CH ${s.part.channel+1}") { s.change(s.part.copy(channel=(s.part.channel+1)%16)) }
         Key("Panic",tint=red) { s.stop() }
     }
+    if (s.device>=0) Caption(s.tr("Профиль","Profile")+" · "+s.profile)
     Caption(s.monitor.ifBlank { s.tr("Нет событий","No messages") },mint)
     Strip {
-        Key("Learn → Cutoff",s.learn) { s.learn=!s.learn }
-        if (s.learned>=0) Key("CC ${s.learned}  ×") { s.learned=-1; s.prefs.edit().remove("cutoff").apply() }
+        Key(s.targets[s.target]) { s.target=(s.target+1)%s.targets.size; s.saveProfile() }
+        Key("MIDI Learn",s.learn) { s.learn=!s.learn }
+        if (s.learned>=0) Key("CC ${s.learned}  ×") { s.learned=-1; s.saveProfile() }
     }
     Caption(s.tr("REC записывает ноты, CC и Pitch Bend.","REC captures notes, CC and pitch bend."))
     var wheel by remember { mutableFloatStateOf(0f) }

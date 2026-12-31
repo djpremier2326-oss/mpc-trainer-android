@@ -14,7 +14,7 @@ import kotlin.math.*
     val patch: Patch = library.first(), val layer: Patch? = null,
     val pads: Map<Int, Slice> = emptyMap(), val drums: Boolean = false,
     val drive: Float = 0f, val crush: Int = 1, val noise: Float = 0f, val wow: Float = 0f,
-    val loopBeats: Int = 0, val zones: List<Zone> = emptyList()
+    val loopBeats: Int = 0, val zones: List<Zone> = emptyList(), val split: Int = 0
 ) {
     val step get() = max(1, ppq / 4).toLong()
     val bpm get() = (60_000_000.0 / tempo.first().micros).roundToInt()

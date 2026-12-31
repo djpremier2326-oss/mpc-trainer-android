@@ -7,7 +7,7 @@ import java.io.*
 import java.nio.*
 import kotlin.math.*
 
-@Serializable enum class Wave { Sine, Triangle, Saw, Square, Pulse, Noise, FM, Glass }
+@Serializable enum class Wave { Sine, Triangle, Saw, Square, Pulse, Noise, FM, Glass, Hammer, Tine, Chime, Bar, Reed, Horn, Drawbar, Vowel, Breath, StringLoopWave, Wavetable }
 @Serializable data class Patch(
     val name: String, val category: String, val gm: Int,
     val wave: Wave, val second: Wave = Wave.Sine, val mix: Float = .23f,
@@ -15,7 +15,7 @@ import kotlin.math.*
     val decay: Float = .7f, val sustain: Float = .17f, val release: Float = .24f,
     val cutoff: Float = 7200f, val resonance: Float = .15f, val filter: Int = 0,
     val fm: Float = 1.8f, val lfo: Float = 0f, val lfoHz: Float = 4f, val width: Float = .25f,
-    val voices: Int = 32
+    val voices: Int = 32, val glide: Float = 0f, val lfoGain: Float = 0f, val lfoFilter: Float = 0f
 )
 
 val library = listOf(
@@ -43,7 +43,7 @@ val library = listOf(
     Patch("Kalimba","Bell",108,Wave.FM,Wave.Sine,.43f,19,decay=.44f,sustain=.01f,release=.27f,fm=2.8f),
     Patch("Flute","Wind",73,Wave.Sine,Wave.Noise,.035f,attack=.06f,sustain=.82f,cutoff=2100f,lfo=.43f),
     Patch("Muted Brass","Wind",59,Wave.Saw,Wave.Pulse,.37f,0,8f,.08f,sustain=.63f,cutoff=2400f,resonance=.31f)
-)
+) + extendedSounds
 
 fun closestPatch(gm: Int) = library.minBy { abs(it.gm-gm) }
 
@@ -55,8 +55,8 @@ fun closestPatch(gm: Int) = library.minBy { abs(it.gm-gm) }
 ) // mode 0 = one shot, 1 = gated, 2 = loop
 
 private val table = DoubleArray(4096) { sin(it * PI / 2048) }
-private fun sine(x: Double) = table[(x * 4096).toInt() and 4095]
-private fun osc(w: Wave, p: Double, fm: Double, pulse: Float, noise: Double): Double = when (w) {
+internal fun sine(x: Double) = table[(x * 4096).toInt() and 4095]
+internal fun osc(w: Wave, p: Double, fm: Double, pulse: Float, noise: Double): Double = when (w) {
     Wave.Sine -> sine(p)
     Wave.Triangle -> 1 - abs(p - .5) * 4
     Wave.Saw -> p*2-1
@@ -65,6 +65,7 @@ private fun osc(w: Wave, p: Double, fm: Double, pulse: Float, noise: Double): Do
     Wave.Noise -> noise
     Wave.FM -> sine(p + fm * sine(p*2) / (PI*2))
     Wave.Glass -> .63*sine(p)+.22*sine(3*p)+.15*sine(7*p)
+    else -> error("Requires a stateful oscillator")
 }
 
 /** A page belongs to a voice so concurrent pads can scan the same file independently. */
@@ -93,17 +94,22 @@ private class Reader(dir: File, val s: Slice): Closeable {
 }
 
 internal class Voice(
-    dir: File, val key: Int, val velocity: Int, val patch: Patch, val slice: Slice?, drums: Boolean
+    dir: File, val key: Int, val velocity: Int, val patch: Patch, val slice: Slice?, drums: Boolean, previous: Int? = null
 ) : Closeable {
     private val sample = slice?.let { Reader(dir,it) }
     private val drum = drums && sample == null
     private val delta = if (sample == null) 440.0 * 2.0.pow((key-69)/12.0)/RATE else 2.0.pow((sample.s.pitch+sample.s.cents/100.0)/12.0)
+    private var glide = if (previous != null && patch.glide>0f && !drum && sample==null) 2.0.pow((previous-key)/12.0) else 1.0
+    private val glideStep = exp(-6.0/max(1.0,patch.glide*RATE.toDouble()))
     private val detune = 2.0.pow((patch.interval + patch.detune/100.0)/12)
     private val freq = 2*sin(PI * patch.cutoff.coerceIn(30f,7400f)/RATE)
+    private var modFreq = freq
     private val damping = 1.1 - patch.resonance.coerceIn(0f,1f)*.9
     private val level = velocity/127.0 * (slice?.gain ?: if (drum) .6f else .24f)
     private val oneShot = slice?.mode == 0 || drum
     private var seed = key+1
+    private val oscA = Tone(patch.wave,key,velocity,patch.width)
+    private val oscB = Tone(patch.second,key+patch.interval,velocity,patch.width)
     private var p = 0.0
     private var q = 0.0
     private var age = 0L
@@ -117,11 +123,12 @@ internal class Voice(
     var deferred = false
     val choke get() = slice?.choke ?: if (drum && key in listOf(42,44,46)) 1 else 0
     private fun filtered(x: Double,c: Int): Double {
-        low[c] += freq*band[c]
+        low[c] += modFreq*band[c]
         val high = x-low[c]-damping*band[c]
-        band[c] += freq*high
+        band[c] += modFreq*high
         return when(patch.filter) { 1 -> high; 2 -> band[c]; else -> low[c] }
     }
+    internal fun filterSample(x: Double) = filtered(x,0)
     fun release() {
         if (!oneShot && released < 0) { released = age; atRelease = env }
     }
@@ -150,7 +157,10 @@ internal class Voice(
             else -> patch.sustain + (1-patch.sustain)*max(0.0,1-(t-patch.attack)/max(.001,patch.decay.toDouble()))
         }
         if (env <= 0 && age > 0) { finished = true; return }
-        val step = delta * bend * (1+.025*(patch.lfo+mod)*sine(t*patch.lfoHz))
+        val lfo=sine(t*patch.lfoHz)
+        val step = delta * bend * glide * (1+.025*(patch.lfo+mod)*lfo)
+        if (glide!=1.0) glide=1+(glide-1)*glideStep
+        if (patch.lfoFilter!=0f) modFreq=freq*(1-patch.lfoFilter*(.5+.5*lfo))
         val left: Double
         val right: Double
         if (sample != null) {
@@ -172,15 +182,15 @@ internal class Voice(
             right = left
         } else {
             val fm = patch.fm*env*velocity/127
-            left = (1-patch.mix)*osc(patch.wave,p,fm,patch.width,noise) +
-                patch.mix*osc(patch.second,q,fm,patch.width,noise)
+            left = (1-patch.mix)*oscA.sample(p,step,fm,patch.width,noise) +
+                patch.mix*oscB.sample(q,step*detune,fm,patch.width,-noise)
             right = left
             p += step
             q += step*detune
             p -= floor(p)
             q -= floor(q)
         }
-        val amp = gain * level * env
+        val amp = gain * level * env * (1-patch.lfoGain*(.5+.5*lfo))
         out[index] += (amp*filtered(left,0)).toFloat()
         out[index+1] += (amp*filtered(right,1)).toFloat()
         age++

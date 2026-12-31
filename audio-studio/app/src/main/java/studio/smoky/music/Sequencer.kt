@@ -25,6 +25,7 @@ internal fun String.score(): Part {
 /** One worker owns all voices, including sample readers. No access from the device callback. */
 internal class Rack(private val dir: File, val part: Part): Closeable {
     private val voices = ArrayList<Voice>()
+    private var previous: Int? = null
     private var bend = 1.0
     private var mod = 0.0
     private var expression = 1.0
@@ -53,7 +54,9 @@ internal class Rack(private val dir: File, val part: Part): Closeable {
         val regions = if (fixed==null) config.zones.mapNotNull { it.match(key,vel) } else emptyList()
         if (fixed==null && config.zones.isNotEmpty() && regions.isEmpty()) return emptyList()
         val slice = fixed ?: regions.firstOrNull()
-        val first = Voice(dir,key,vel,config.patch,slice,config.drums)
+        val patch = if (config.split>0 && key>=config.split) config.layer ?: config.patch else config.patch
+        val first = Voice(dir,key,vel,patch,slice,config.drums,previous)
+        previous=key
         if (first.choke > 0) {
             for (i in voices.lastIndex downTo 0) if (voices[i].choke == first.choke) voices.removeAt(i).close()
         }
@@ -64,7 +67,7 @@ internal class Rack(private val dir: File, val part: Part): Closeable {
             active.forEach { it.close() }
             throw e
         }
-        config.layer?.let { if (slice == null && !config.drums) active += Voice(dir,key,vel,it,null,false) }
+        config.layer?.let { if (slice == null && !config.drums && config.split==0) active += Voice(dir,key,vel,it,null,false) }
         while (voices.size >= config.patch.voices.coerceIn(1,128) * active.size) voices.removeAt(0).close()
         voices.addAll(active)
         return active

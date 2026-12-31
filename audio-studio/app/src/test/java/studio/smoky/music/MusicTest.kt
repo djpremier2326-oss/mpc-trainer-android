@@ -118,4 +118,18 @@ class MusicTest {
         assertEquals(24000*6+44,out.size())
         assertEquals(1,dir.listFiles()!!.size)
     }
+
+    @Test fun allFactoryVoicesProduceDistinctFinitePcm() {
+        val outputs = mutableSetOf<Int>()
+        for (patch in library) {
+            val block = FloatArray(16384)
+            Voice(folder.root,60,96,patch,null,false).use { voice ->
+                for (i in 0 until block.size/2) voice.add(block,i*2,1.0,0.0,1.0)
+            }
+            assertTrue(patch.name,block.all { it.isFinite() })
+            assertTrue(patch.name,block.any { it>0.00001f })
+            assertTrue(patch.name,outputs.add(block.contentHashCode()))
+        }
+        assertEquals(72,outputs.size)
+    }
 }

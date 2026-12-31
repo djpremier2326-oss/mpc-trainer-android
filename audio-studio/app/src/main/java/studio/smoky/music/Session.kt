@@ -69,7 +69,29 @@ internal class Session(val en: Boolean, val dir: File, bpm: Int, val clip: Clip?
     var midiChannel by mutableIntStateOf(0)
     var monitor by mutableStateOf("")
     var learn by mutableStateOf(false)
-    var learned by mutableIntStateOf(prefs.getInt("cutoff",-1))
+    var learned by mutableIntStateOf(-1)
+    var target by mutableIntStateOf(0)
+    var profile by mutableStateOf("Default")
+    val targets = listOf("Cutoff","Resonance","LFO","FM")
+    fun chooseDevice(dev: MidiDeviceInfo?) {
+        stop()
+        learn=false
+        if (dev == null) {
+            midi?.disconnect()
+            device=-1
+            return
+        }
+        profile = dev.properties.getString(MidiDeviceInfo.PROPERTY_NAME) ?: "MIDI ${dev.id}"
+        learned = prefs.getInt("cc.$profile",-1)
+        target = prefs.getInt("target.$profile",0)
+        midiChannel=prefs.getInt("channel.$profile",0)
+        device=dev.id
+        midi?.connect(dev)
+    }
+    fun saveProfile() {
+        prefs.edit().putInt("cc.$profile",learned).putInt("target.$profile",target)
+            .putInt("channel.$profile",midiChannel).apply()
+    }
     private var lastClock = 0L
     private var pulses = 0
     var midi: MidiIn? = null
@@ -263,10 +285,18 @@ internal class Session(val en: Boolean, val dir: File, bpm: Int, val clip: Clip?
             11 -> {
                 if (learn) {
                     learned = a
-                    prefs.edit().putInt("cutoff",a).apply()
+                    saveProfile()
                     learn = false
                 }
-                if (a == learned) change(part.copy(patch=part.patch.copy(cutoff=80f+57f*b)),false)
+                if (a == learned) {
+                    val patch = when (target) {
+                        1 -> part.patch.copy(resonance=b/127f)
+                        2 -> part.patch.copy(lfo=b/127f)
+                        3 -> part.patch.copy(fm=8f*b/127f)
+                        else -> part.patch.copy(cutoff=80f+57f*b)
+                    }
+                    change(part.copy(patch=patch),false)
+                }
                 control(a,b)
             }
             12 -> change(part.copy(patch=closestPatch(a),zones=emptyList()))
