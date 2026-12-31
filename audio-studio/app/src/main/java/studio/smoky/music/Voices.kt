@@ -50,7 +50,8 @@ fun closestPatch(gm: Int) = library.minBy { abs(it.gm-gm) }
 @Serializable data class Slice(
     val source: String, val from: Long, val until: Long,
     val reverse: Boolean = false, val pitch: Int = 0, val mode: Int = 0,
-    val choke: Int = 0, val gain: Float = 1f
+    val choke: Int = 0, val gain: Float = 1f, val cents: Int = 0,
+    val loopStart: Long = 0, val loopEnd: Long = 0
 ) // mode 0 = one shot, 1 = gated, 2 = loop
 
 private val table = DoubleArray(4096) { sin(it * PI / 2048) }
@@ -73,7 +74,7 @@ private class Reader(dir: File, val s: Slice): Closeable {
     private var start = -1L
     private var end = -1L
     init {
-        if (s.from < 0 || s.until <= s.from || s.until > file.length()/8 || s.pitch !in -48..48) {
+        if (s.from < 0 || s.until <= s.from || s.until > file.length()/8 || s.pitch !in -144..144 || s.cents !in -200..200) {
             close()
             error("Sample bounds")
         }
@@ -96,7 +97,7 @@ internal class Voice(
 ) : Closeable {
     private val sample = slice?.let { Reader(dir,it) }
     private val drum = drums && sample == null
-    private val delta = if (sample == null) 440.0 * 2.0.pow((key-69)/12.0)/RATE else 2.0.pow(sample.s.pitch/12.0)
+    private val delta = if (sample == null) 440.0 * 2.0.pow((key-69)/12.0)/RATE else 2.0.pow((sample.s.pitch+sample.s.cents/100.0)/12.0)
     private val detune = 2.0.pow((patch.interval + patch.detune/100.0)/12)
     private val freq = 2*sin(PI * patch.cutoff.coerceIn(30f,7400f)/RATE)
     private val damping = 1.1 - patch.resonance.coerceIn(0f,1f)*.9
@@ -154,9 +155,11 @@ internal class Voice(
         val right: Double
         if (sample != null) {
             val size = sample.s.until-sample.s.from
-            if (p >= size) {
+            val end = if (sample.s.mode == 2 && sample.s.loopEnd in 1..size) sample.s.loopEnd else size
+            if (p >= end) {
                 if (sample.s.mode != 2) { finished = true; return }
-                p %= size
+                val start = sample.s.loopStart.coerceIn(0L,end-1)
+                p = start + (p-start) % (end-start)
             }
             val a = p.toLong()
             val b = min(a+1,size-1)

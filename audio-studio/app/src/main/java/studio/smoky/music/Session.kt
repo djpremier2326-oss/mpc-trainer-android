@@ -269,7 +269,7 @@ internal class Session(val en: Boolean, val dir: File, bpm: Int, val clip: Clip?
                 if (a == learned) change(part.copy(patch=part.patch.copy(cutoff=80f+57f*b)),false)
                 control(a,b)
             }
-            12 -> change(part.copy(patch=closestPatch(a)))
+            12 -> change(part.copy(patch=closestPatch(a),zones=emptyList()))
             13 -> control(1,a)
             14 -> control(128,b*128+a)
         }

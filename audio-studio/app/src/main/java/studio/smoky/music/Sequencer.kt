@@ -49,12 +49,21 @@ internal class Rack(private val dir: File, val part: Part): Closeable {
     }
 
     fun trigger(key: Int,vel: Int,config: Part = part): List<Voice> {
-        val slice = config.pads[key]
+        val fixed = config.pads[key]
+        val regions = if (fixed==null) config.zones.mapNotNull { it.match(key,vel) } else emptyList()
+        if (fixed==null && config.zones.isNotEmpty() && regions.isEmpty()) return emptyList()
+        val slice = fixed ?: regions.firstOrNull()
         val first = Voice(dir,key,vel,config.patch,slice,config.drums)
         if (first.choke > 0) {
             for (i in voices.lastIndex downTo 0) if (voices[i].choke == first.choke) voices.removeAt(i).close()
         }
         val active = mutableListOf(first)
+        try {
+            for (i in 1 until regions.size) active += Voice(dir,key,vel,config.patch,regions[i],false)
+        } catch (e: Throwable) {
+            active.forEach { it.close() }
+            throw e
+        }
         config.layer?.let { if (slice == null && !config.drums) active += Voice(dir,key,vel,it,null,false) }
         while (voices.size >= config.patch.voices.coerceIn(1,128) * active.size) voices.removeAt(0).close()
         voices.addAll(active)

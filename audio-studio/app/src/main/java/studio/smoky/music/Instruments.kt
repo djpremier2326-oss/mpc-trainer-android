@@ -34,9 +34,10 @@ import kotlin.math.*
     Strip {
         Key(patch.name,!synth) { synth=false }
         Key(s.tr("Синтез","Synth"),synth) { synth=true }
-        Key("Drums",part.drums) { s.change(part.copy(drums=!part.drums)) }
+        Key("Drums",part.drums) { s.change(part.copy(drums=!part.drums,zones=emptyList())) }
         part.layer?.let { Key("× ${it.name}") { s.change(part.copy(layer=null)) } }
     }
+    BankPicker(s)
     if (synth) {
         Synth(s,patch)
         Strip {
@@ -72,13 +73,13 @@ import kotlin.math.*
             Column(Modifier.weight(1f).clickable {
                 recent = listOf(p.name) + recent.filter { it!=p.name }.take(15)
                 s.prefs.edit().putString("recent",recent.joinToString("|")).apply()
-                s.change(part.copy(patch=p,drums=false))
+                s.change(part.copy(patch=p,drums=false,zones=emptyList(),pads=emptyMap()))
                 s.audition(if (p.category=="Bass") 40 else 60)
             }.padding(8.dp)) {
                 Text(p.name,color=if (patch.name==p.name) gold else paper,fontSize=15.sp)
                 Text("${p.category}   ·   ${p.wave} / ${p.second}",color=smoke,fontSize=11.sp)
             }
-            Key("Layer",part.layer==p) { s.change(part.copy(layer=if (part.layer==p) null else p,drums=false)) }
+            Key("Layer",part.layer==p,enabled=part.zones.isEmpty() && part.pads.isEmpty()) { s.change(part.copy(layer=if (part.layer==p) null else p,drums=false)) }
         }
     }
 }
