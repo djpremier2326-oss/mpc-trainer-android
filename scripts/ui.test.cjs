@@ -1657,3 +1657,17 @@ test('Planner 225 Plum panels have no inset stroke and row actions still open',a
   assert.equal(await page.locator('.revealed .violet-event-actions').evaluate(el=>getComputedStyle(el).opacity),'1');
  }finally{await context.close()}
 });
+
+test('Planner 226 Plum months show the backdrop and retain light date cells',async()=>{
+ const {page,context}=await open();
+ try{
+  await page.evaluate(()=>{renderThemePicker();document.querySelector('[data-theme-variant=plum]').click();navigate('2027-01-01','calendar')});
+  const months=await page.locator('#calendar-stream .calendar-month').evaluateAll(nodes=>nodes.map(m=>{
+   const style=getComputedStyle(m);
+   return style.backgroundImage==='none'&&style.backgroundColor==='rgba(0, 0, 0, 0)'&&
+    [m.querySelector('h2'),...m.querySelectorAll('.weekday')].every(e=>getComputedStyle(e).color==='rgb(255, 248, 251)')&&
+    getComputedStyle(m.querySelector('.cal-cell:not(.outside):not(.chosen)[data-day-color=none]')).backgroundColor==='rgb(255, 250, 251)';
+  }));
+  assert.ok(months.length>=2&&months.every(Boolean));
+ }finally{await context.close()}
+});

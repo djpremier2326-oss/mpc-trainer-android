@@ -84,7 +84,7 @@ public class UpgradeProbe extends Instrumentation {
                 Thread.sleep(250);status=js(activity,"window.probeResult");
                 if(!"\"pending\"".equals(status))break;
             }
-            if("2.3.225".equals(version)&&"\"PASS\"".equals(status)){
+            if("2.3.226".equals(version)&&"\"PASS\"".equals(status)){
                 js(activity,"renderThemePicker();document.querySelector('[data-theme-variant=plum]').click();true");
                 Thread.sleep(1500);
                 for(String theme:new String[]{"day","notes","calendar"}){
@@ -135,7 +135,7 @@ public class UpgradeProbe extends Instrumentation {
                     if(!matched)throw new Exception("Android status bar mismatch: "+name+" "+rgb);
                 }
             }
-            if("2.3.225".equals(version)){
+            if("2.3.226".equals(version)){
                 js(activity,"renderThemePicker();document.querySelector('[data-theme-variant=glass]').click();navigate(iso(),'day');true");
                 Thread.sleep(1500);
             }

@@ -387,3 +387,14 @@ body[data-color-theme=plum] #view :is(.notes-media-empty,.workout-back),
 body[data-color-theme=plum] dialog :is(.term-explanation,.wish-photo-pick,.main-menu-preview,.settings-buttons button,.menu-preview-item,.palette-manage-entry,.btn,.cal-option,.theme-variant):not([aria-pressed=true]):not(:focus-visible){
  --glass-edge:transparent
 }
+
+/* Let the continuous Plum backdrop show through each month. */
+body[data-color-theme=plum] #view #calendar-stream .calendar-month{
+ background:transparent!important;
+ box-shadow:none!important;
+ backdrop-filter:none!important
+}
+body[data-color-theme=plum] #view #calendar-stream .calendar-month h2,
+body[data-color-theme=plum] #view #calendar-stream .calendar-month .weekday{
+ color:#fff8fb!important
+}
